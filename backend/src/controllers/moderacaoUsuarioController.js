@@ -1,7 +1,8 @@
 import bcrypt from "bcrypt";
 import usuarioModel from "../models/usuarioModel.js";
 import logModeracaoModel from "../models/logModeracaoModel.js";
-import { textoComLimite, ehTexto } from "../utils/validacao.js";
+import { textoComLimite, ehTexto, idPositivo } from "../utils/validacao.js";
+import { registrarErro } from "../utils/registro.js";
 
 // Medidas extremas contra uma conta: BANIR (a pessoa não entra mais, os dados ficam guardados)
 // e EXCLUIR (apaga a conta e tudo que é dela, sem volta).
@@ -11,10 +12,7 @@ const ACOES = ["banir", "excluir"];
 const MOTIVO_MIN = 20;
 const MOTIVO_MAX = 500;
 
-function lerId(valor) {
-  const id = Number(valor);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
+const lerId = idPositivo;
 
 // Por que esta medida não pode ser aplicada a este usuário? (null = pode)
 function impedimento(admin, alvo) {
@@ -54,7 +52,7 @@ async function resumo(req, res) {
       conteudo,
     });
   } catch (erro) {
-    console.error("Erro ao montar o resumo do usuário:", erro);
+    registrarErro("Erro ao montar o resumo do usuário:", erro);
     return res.status(500).json({ erro: "Erro ao buscar o usuário" });
   }
 }
@@ -132,7 +130,7 @@ async function aplicarPenalidade(req, res) {
       mensagem: acao === "banir" ? "Usuário banido." : "Usuário excluído.",
     });
   } catch (erro) {
-    console.error("Erro ao aplicar a medida ao usuário:", erro);
+    registrarErro("Erro ao aplicar a medida ao usuário:", erro);
     return res.status(500).json({ erro: "Erro ao aplicar a medida" });
   }
 }
@@ -167,7 +165,7 @@ async function desbanir(req, res) {
 
     return res.status(200).json({ mensagem: "Usuário liberado." });
   } catch (erro) {
-    console.error("Erro ao desbanir usuário:", erro);
+    registrarErro("Erro ao desbanir usuário:", erro);
     return res.status(500).json({ erro: "Erro ao liberar o usuário" });
   }
 }

@@ -5,6 +5,7 @@ import { EmptyState } from "../components/EmptyState";
 import { fetchApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import { Ideia, PaginatedIdeias } from "../types";
+import { Presenca } from "../components/Presenca";
 
 const CATEGORIES_OPTIONS = [
   "Todas",
@@ -47,6 +48,8 @@ interface SeletorFiltroProps {
   iconeBotao: string;
   corIconeBotao: string;
   aoEscolher: (valor: string) => void;
+  /** Largura do seletor (padrão 220px, como nos filtros). */
+  largura?: string;
 }
 
 /**
@@ -65,6 +68,7 @@ const SeletorFiltro: React.FC<SeletorFiltroProps> = ({
   iconeBotao,
   corIconeBotao,
   aoEscolher,
+  largura = "220px",
 }) => {
   const raiz = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -117,7 +121,7 @@ const SeletorFiltro: React.FC<SeletorFiltroProps> = ({
   };
 
   return (
-    <div ref={raiz} style={{ position: "relative", width: "220px", maxWidth: "100%", flexShrink: 0 }}>
+    <div ref={raiz} style={{ position: "relative", width: largura, maxWidth: "100%", flexShrink: 0 }}>
       <button
         ref={botao}
         type="button"
@@ -154,7 +158,7 @@ const SeletorFiltro: React.FC<SeletorFiltroProps> = ({
         <i className={`fa-solid fa-chevron-${aberto ? "up" : "down"}`} aria-hidden="true" />
       </button>
 
-      {aberto && (
+      <Presenca aberto={aberto} tipo="menu" duracao={150}>
         <div
           role="listbox"
           aria-label={rotulo}
@@ -223,7 +227,7 @@ const SeletorFiltro: React.FC<SeletorFiltroProps> = ({
             );
           })}
         </div>
-      )}
+      </Presenca>
     </div>
   );
 };
@@ -239,7 +243,7 @@ export const HomePage: React.FC = () => {
   const [categoriaFilter, setCategoriaFilter] = useState("Todas");
   const [statusFilter, setStatusFilter] = useState("Todos");
   const [dropdownAberto, setDropdownAberto] = useState<
-    "categoria" | "status" | null
+    "categoria" | "status" | "novaCategoria" | "novoStatus" | null
   >(null);
 
   // Estados de Paginação
@@ -256,7 +260,13 @@ export const HomePage: React.FC = () => {
   const [anonimo, setAnonimo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Fechou a janela de nova ideia: nenhuma lista de opções deve ficar aberta
+  useEffect(() => {
+    if (!isModalOpen) setDropdownAberto((atual) => (atual === "novaCategoria" || atual === "novoStatus" ? null : atual));
+  }, [isModalOpen]);
+
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [anexoComFoco, setAnexoComFoco] = useState(false);
 
   // Para utilização do useRef no campo do título da ideia:
   const pesquisaRef = useRef<HTMLInputElement>(null);
@@ -332,12 +342,32 @@ export const HomePage: React.FC = () => {
     }, 0);
   };
 
+  // Confere o anexo ANTES de publicar (mesmas regras do servidor: JPG, PNG ou PDF até 10 MB).
+  const validarAnexo = (arq: File): string | null => {
+    if (!/\.(jpe?g|png|pdf)$/i.test(arq.name)) {
+      return "Tipo de arquivo não permitido. Envie JPG, PNG ou PDF.";
+    }
+    if (arq.size > 10 * 1024 * 1024) {
+      const mb = (arq.size / (1024 * 1024)).toFixed(1).replace(".", ",");
+      return `O arquivo tem ${mb} MB. O limite é 10 MB.`;
+    }
+    return null;
+  };
+
   const handlePublicarIdeia = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!descricao.trim()) {
       showToast("Por favor, digite a descrição da sua ideia.", "error");
       return;
+    }
+
+    if (arquivo) {
+      const erroAnexo = validarAnexo(arquivo);
+      if (erroAnexo) {
+        showToast(`${erroAnexo} A ideia não foi publicada.`, "error");
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -359,10 +389,28 @@ export const HomePage: React.FC = () => {
         const formData = new FormData();
         formData.append("arquivo", arquivo);
 
-        await fetchApi(`/ideias/${resultado.ideiaId}/anexos`, {
-          method: "POST",
-          body: formData,
-        });
+        try {
+          await fetchApi(`/ideias/${resultado.ideiaId}/anexos`, {
+            method: "POST",
+            body: formData,
+          });
+        } catch (erroAnexo: any) {
+          // O anexo falhou: desfaz a ideia para não ficar publicada sem o arquivo.
+          let desfeita = true;
+          try {
+            await fetchApi(`/ideias/${resultado.ideiaId}`, { method: "DELETE" });
+          } catch {
+            desfeita = false;
+          }
+          await carregarIdeias();
+          throw new Error(
+            `${erroAnexo?.message || "Não foi possível enviar o anexo."} ${
+              desfeita
+                ? "A ideia não foi publicada."
+                : "Atenção: a ideia foi publicada sem o anexo; confira em 'Meu perfil'."
+            }`,
+          );
+        }
       }
 
       showToast("Ideia publicada com sucesso!", "success");
@@ -686,7 +734,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Modal de Publicação de Nova Ideia */}
-      {isModalOpen && (
+      <Presenca aberto={isModalOpen} tipo="modal">
         <div
           role="dialog"
           aria-modal="true"
@@ -709,11 +757,15 @@ export const HomePage: React.FC = () => {
             style={{
               background: "white",
               borderRadius: "14px",
-              padding: "24px",
+              padding: "20px 24px",
               maxWidth: "540px",
               width: "100%",
               boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
               position: "relative",
+              // Nunca passa da altura da tela: o título e os botões ficam fixos e só os campos rolam.
+              display: "flex",
+              flexDirection: "column",
+              maxHeight: "calc(100dvh - 40px)",
             }}
           >
             <div
@@ -721,7 +773,8 @@ export const HomePage: React.FC = () => {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "18px",
+                marginBottom: "12px",
+                flexShrink: 0,
               }}
             >
               <h3 style={{ fontSize: "16px", color: "#1e3a8a", margin: 0 }}>
@@ -751,7 +804,21 @@ export const HomePage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handlePublicarIdeia}>
+            <form
+              onSubmit={handlePublicarIdeia}
+              style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }}
+            >
+              {/* Campos: se a tela for baixa, esta área rola (o foco do teclado também acompanha) */}
+              <div
+                style={{
+                  overflowY: "auto",
+                  minHeight: 0,
+                  flex: 1,
+                  // folga para o anel de foco dos campos não ser cortado pela área de rolagem
+                  padding: "4px 6px 2px 4px",
+                  margin: "0 -6px 0 -4px",
+                }}
+              >
               <label
                 style={{
                   fontSize: "12px",
@@ -796,26 +863,18 @@ export const HomePage: React.FC = () => {
                   >
                     Categoria
                   </label>
-                  <select
-                    value={categoria}
-                    onChange={(e) => setCategoria(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "12px",
-                      outline: "none",
-                    }}
-                  >
-                    {CATEGORIES_OPTIONS.filter((c) => c !== "Todas").map(
-                      (c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ),
-                    )}
-                  </select>
+                  <SeletorFiltro
+                    rotulo="Categoria"
+                    largura="100%"
+                    aberto={dropdownAberto === "novaCategoria"}
+                    aoAlternar={(abrir) => setDropdownAberto(abrir ? "novaCategoria" : null)}
+                    opcoes={CATEGORIES_OPTIONS.slice(1)}
+                    icones={CATEGORIAS_ICONES.slice(1)}
+                    valor={categoria}
+                    iconeBotao={CATEGORIAS_ICONES[CATEGORIES_OPTIONS.indexOf(categoria)] || "fa-tag"}
+                    corIconeBotao="#2563eb"
+                    aoEscolher={setCategoria}
+                  />
                 </div>
 
                 {/* Seletor de Status */}
@@ -831,24 +890,19 @@ export const HomePage: React.FC = () => {
                   >
                     Status Inicial
                   </label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "12px",
-                      outline: "none",
-                    }}
-                  >
-                    {STATUS_OPTIONS.filter((s) => s !== "Todos").map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                  <SeletorFiltro
+                    rotulo="Status inicial"
+                    largura="100%"
+                    aberto={dropdownAberto === "novoStatus"}
+                    aoAlternar={(abrir) => setDropdownAberto(abrir ? "novoStatus" : null)}
+                    opcoes={STATUS_OPTIONS.slice(1)}
+                    icones={STATUS_ICONES.slice(1)}
+                    coresIcones={STATUS_CORES.slice(1)}
+                    valor={status}
+                    iconeBotao={STATUS_ICONES[STATUS_OPTIONS.indexOf(status)] || "fa-circle-check"}
+                    corIconeBotao={STATUS_CORES[STATUS_OPTIONS.indexOf(status)] || "#16a34a"}
+                    aoEscolher={setStatus}
+                  />
                 </div>
               </div>
 
@@ -882,7 +936,7 @@ export const HomePage: React.FC = () => {
                 required
                 style={{
                   width: "100%",
-                  height: "120px",
+                  height: "104px",
                   padding: "12px",
                   borderRadius: "8px",
                   border: "1px solid #cbd5e1",
@@ -895,60 +949,84 @@ export const HomePage: React.FC = () => {
               />
 
               {/* Anexo */}
-              <div style={{ marginBottom: "20px" }}>
+              <div style={{ marginBottom: "14px", position: "relative" }}>
                 <label
                   style={{
                     fontSize: "12px",
                     color: "#1e3a8a",
                     fontWeight: "bold",
                     display: "block",
-                    marginBottom: "8px",
+                    marginBottom: "6px",
                   }}
                 >
                   Anexo (opcional)
                 </label>
 
-                <label
-                  htmlFor="arquivo"
+                <div
                   style={{
-                    display: "inline-flex",
+                    display: "flex",
                     alignItems: "center",
-                    gap: "8px",
-                    background: "#f1f5f9",
-                    color: "#1e3a8a",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "8px",
-                    padding: "10px 14px",
-                    fontSize: "12px",
-                    fontWeight: "bold",
-                    cursor: "pointer",
+                    gap: "10px",
+                    flexWrap: "wrap",
                   }}
                 >
-                  <i className="fa-solid fa-paperclip"></i>
-                  Adicionar arquivo
-                </label>
+                  <label
+                    htmlFor="arquivo"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "#f1f5f9",
+                      color: "#1e3a8a",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      padding: "9px 14px",
+                      fontSize: "12px",
+                      fontWeight: "bold",
+                      cursor: "pointer",
+                      // anel de foco quando o Tab chega aqui
+                      outline: anexoComFoco ? "3px solid #93b4ff" : "none",
+                      outlineOffset: "2px",
+                    }}
+                  >
+                    <i className="fa-solid fa-paperclip"></i>
+                    Adicionar arquivo
+                  </label>
 
+                  <span style={{ fontSize: "10px", color: "#94a3b8" }}>
+                    JPG, PNG ou PDF • máximo 10 MB
+                  </span>
+                </div>
+
+                {/* Escondido só visualmente (NÃO usar display:none: assim o Tab e o Enter/Espaço funcionam) */}
                 <input
                   id="arquivo"
                   type="file"
                   accept=".jpg,.jpeg,.png,.pdf"
+                  onFocus={(e) => setAnexoComFoco(e.currentTarget.matches(":focus-visible"))}
+                  onBlur={() => setAnexoComFoco(false)}
                   onChange={(e) => {
                     const arquivoSelecionado = e.target.files?.[0] || null;
+                    if (arquivoSelecionado) {
+                      const erroAnexo = validarAnexo(arquivoSelecionado);
+                      if (erroAnexo) {
+                        showToast(erroAnexo, "error");
+                        e.target.value = ""; // limpa a escolha para poder tentar outro arquivo
+                        setArquivo(null);
+                        return;
+                      }
+                    }
                     setArquivo(arquivoSelecionado);
                   }}
-                  style={{ display: "none" }}
-                />
-
-                <span
                   style={{
-                    display: "block",
-                    marginTop: "6px",
-                    fontSize: "10px",
-                    color: "#94a3b8",
+                    position: "absolute",
+                    width: "1px",
+                    height: "1px",
+                    opacity: 0,
+                    overflow: "hidden",
+                    pointerEvents: "none",
                   }}
-                >
-                  JPG, PNG ou PDF • máximo 10 MB
-                </span>
+                />
 
                 {arquivo && (
                   <div
@@ -974,7 +1052,7 @@ export const HomePage: React.FC = () => {
                   background: "#f8fafc",
                   padding: "12px 16px",
                   borderRadius: "8px",
-                  marginBottom: "20px",
+                  marginBottom: "8px",
                 }}
               >
                 <span
@@ -1030,12 +1108,18 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Botões do modal */}
+              </div>
+
+              {/* Botões do modal (sempre visíveis, fora da área que rola) */}
               <div
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
                   gap: "10px",
+                  flexShrink: 0,
+                  paddingTop: "12px",
+                  marginTop: "6px",
+                  borderTop: "1px solid #eef2f7",
                 }}
               >
                 <button
@@ -1081,7 +1165,7 @@ export const HomePage: React.FC = () => {
             </form>
           </div>
         </div>
-      )}
+      </Presenca>
     </AppLayout>
   );
 };

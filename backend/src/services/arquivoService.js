@@ -22,11 +22,9 @@ async function excluirArquivo(caminho) {
 
   try {
     await fs.unlink(caminhoArquivo);
-    console.log(`Arquivo excluído: ${caminhoArquivo}`);
   } catch (erro) {
     if (erro.code === "ENOENT") {
-      console.warn(`Arquivo não encontrado: ${caminhoArquivo}`);
-      return;
+      return; // já não existe: o objetivo (não ter o arquivo) está cumprido
     }
 
     throw erro;

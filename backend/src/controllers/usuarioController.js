@@ -5,6 +5,7 @@ import authService from "../services/authService.js";
 import confirmacaoEmailService from "../services/confirmacaoEmailService.js";
 import emailService from "../services/emailService.js";
 import { definirCookiesDeSessao } from "../utils/cookiesSessao.js";
+import { registrarErro } from "../utils/registro.js";
 import {
   textoComLimite,
   normalizarEmail,
@@ -17,7 +18,7 @@ async function cadastrarUsuario(req, res) {
   try {
     const body = req.body ?? {};
 
-    const nome = textoComLimite(body.nome, { min: 2, max: 100 });
+    const nome = textoComLimite(body.nome, { min: 2, max: 100, linhaUnica: true });
     const email = normalizarEmail(body.email);
 
     if (!nome || !email || typeof body.senha !== "string" || !body.senha) {
@@ -50,7 +51,7 @@ async function cadastrarUsuario(req, res) {
       });
     }
 
-    console.error("Erro ao cadastrar usuário:", erro);
+    registrarErro("Erro ao cadastrar usuário:", erro);
     return res.status(500).json({
       erro: "Erro ao cadastrar usuário",
     });
@@ -63,7 +64,7 @@ async function listarUsuarios(req, res) {
     const usuarios = await usuarioService.listarUsuarios();
     return res.status(200).json(usuarios);
   } catch (erro) {
-    console.error("Erro ao buscar usuários:", erro);
+    registrarErro("Erro ao buscar usuários:", erro);
     return res.status(500).json({
       erro: "Erro ao buscar usuários",
     });
@@ -97,7 +98,7 @@ async function buscarUsuarioPorId(req, res) {
 
     return res.status(200).json({ id: usuario.id, nome: usuario.nome });
   } catch (erro) {
-    console.error("Erro ao buscar usuário:", erro);
+    registrarErro("Erro ao buscar usuário:", erro);
     return res.status(500).json({
       erro: "Erro ao buscar usuário",
     });
@@ -120,7 +121,7 @@ async function atualizarUsuario(req, res) {
     }
 
     const body = req.body ?? {};
-    const nome = textoComLimite(body.nome, { min: 2, max: 100 });
+    const nome = textoComLimite(body.nome, { min: 2, max: 100, linhaUnica: true });
     const email = normalizarEmail(body.email);
 
     if (!nome || !email) {
@@ -180,7 +181,7 @@ async function atualizarUsuario(req, res) {
       });
     }
 
-    console.error("Erro ao atualizar usuário:", erro);
+    registrarErro("Erro ao atualizar usuário:", erro);
     return res.status(500).json({
       erro: "Erro ao atualizar usuário",
     });
@@ -230,7 +231,7 @@ async function trocarSenha(req, res) {
       mensagem: "Senha alterada. As outras sessões foram encerradas.",
     });
   } catch (erro) {
-    console.error("Erro ao trocar a senha:", erro);
+    registrarErro("Erro ao trocar a senha:", erro);
     return res.status(500).json({ erro: "Erro ao trocar a senha" });
   }
 }
@@ -255,6 +256,13 @@ async function deletarUsuario(req, res) {
       return res.status(403).json({ erro: "Senha incorreta." });
     }
 
+    // O site nunca pode ficar sem nenhum administrador.
+    if (atual.TIPO === "admin" && (await usuarioModel.contarAdmins()) <= 1) {
+      return res.status(409).json({
+        erro: "Você é o único administrador. Crie outro administrador antes de excluir esta conta.",
+      });
+    }
+
     const resultado = await usuarioService.deletarUsuario(id);
 
     if (resultado.affectedRows === 0) {
@@ -267,7 +275,7 @@ async function deletarUsuario(req, res) {
       mensagem: "Usuário excluído com sucesso",
     });
   } catch (erro) {
-    console.error("Erro ao excluir usuário:", erro);
+    registrarErro("Erro ao excluir usuário:", erro);
     return res.status(500).json({
       erro: "Erro ao excluir usuário",
     });
@@ -280,7 +288,7 @@ async function obterEstatisticasMeuPerfil(req, res) {
     const stats = await usuarioService.obterEstatisticasUsuario(usuarioId);
     return res.status(200).json(stats);
   } catch (erro) {
-    console.error("Erro ao obter estatísticas do perfil:", erro);
+    registrarErro("Erro ao obter estatísticas do perfil:", erro);
     return res.status(500).json({
       erro: "Erro ao obter estatísticas do perfil",
     });

@@ -150,3 +150,85 @@ export const reenvioPorEmailLimiter = rateLimit({
   message: { erro: "Muitos pedidos de reenvio para este e-mail. Tente novamente mais tarde." },
 });
 
+
+// Limite POR CONTA (e não por IP): vale para quem está logado, então um robô com vários IPs
+// continua limitado e várias pessoas na mesma rede (sala de aula) não se atrapalham.
+// Usar SEMPRE depois de autenticarToken.
+function limitePorConta(prefixo, { janelaMin, limite, mensagem, soErros = false }) {
+  return rateLimit({
+    ...base,
+    windowMs: janelaMin * 60 * 1000,
+    limit: limite,
+    skipSuccessfulRequests: soErros,
+    keyGenerator: (req) => `${prefixo}:${req.user?.id ?? "anonimo"}`,
+    validate: { keyGeneratorIpFallback: false },
+    message: { erro: mensagem },
+  });
+}
+
+// Envio de arquivos: para ninguém encher o disco do servidor.
+export const uploadLimiter = limitePorConta("upload", {
+  janelaMin: 60,
+  limite: 30,
+  mensagem: "Você enviou muitos arquivos em pouco tempo. Tente novamente mais tarde.",
+});
+
+export const criarIdeiaLimiter = limitePorConta("ideia", {
+  janelaMin: 60,
+  limite: 20,
+  mensagem: "Você publicou muitas ideias em pouco tempo. Tente novamente mais tarde.",
+});
+
+export const comentarioLimiter = limitePorConta("comentario", {
+  janelaMin: 15,
+  limite: 40,
+  mensagem: "Você comentou muito em pouco tempo. Aguarde alguns minutos.",
+});
+
+export const rascunhoLimiter = limitePorConta("rascunho", {
+  janelaMin: 60,
+  limite: 40,
+  mensagem: "Você criou muitos rascunhos em pouco tempo. Tente novamente mais tarde.",
+});
+
+// Curtir e favoritar são cliques rápidos; o limite só impede robô.
+export const reacaoLimiter = limitePorConta("reacao", {
+  janelaMin: 10,
+  limite: 120,
+  mensagem: "Você está reagindo rápido demais. Aguarde alguns minutos.",
+});
+
+export const denunciaLimiter = limitePorConta("denuncia", {
+  janelaMin: 60,
+  limite: 15,
+  mensagem: "Você enviou muitas denúncias em pouco tempo. Tente novamente mais tarde.",
+});
+
+// Pedido de contato chega como notificação para outra pessoa: limite menor, contra assédio/spam.
+export const pedidoContatoLimiter = limitePorConta("pedido-contato", {
+  janelaMin: 60,
+  limite: 20,
+  mensagem: "Você enviou muitos pedidos de contato em pouco tempo. Tente novamente mais tarde.",
+});
+
+export const mensagemLimiter = limitePorConta("mensagem", {
+  janelaMin: 10,
+  limite: 100,
+  mensagem: "Você enviou muitas mensagens em pouco tempo. Aguarde alguns minutos.",
+});
+
+// Editar nome/e-mail: trocar o e-mail dispara e-mails, então não pode virar máquina de spam.
+export const editarPerfilLimiter = limitePorConta("perfil", {
+  janelaMin: 60,
+  limite: 10,
+  mensagem: "Você alterou o perfil muitas vezes. Tente novamente mais tarde.",
+});
+
+// Excluir a conta pede a senha: só as tentativas ERRADAS contam (quem já tem a sessão
+// de outra pessoa não consegue ficar adivinhando a senha dela).
+export const excluirContaLimiter = limitePorConta("excluir-conta", {
+  janelaMin: 15,
+  limite: 5,
+  soErros: true,
+  mensagem: "Muitas tentativas. Tente novamente em 15 minutos.",
+});

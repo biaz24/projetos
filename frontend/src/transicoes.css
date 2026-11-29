@@ -1,0 +1,194 @@
+/* ==========================================================================
+   Transições de abrir e fechar (menu lateral, menus, janelas, comentários).
+   Tudo respeita "reduzir movimento" do sistema (bloco no fim do arquivo).
+   ========================================================================== */
+
+/* ---- Menu lateral no computador: desliza e some, em vez de sumir de uma vez ---- */
+@media (min-width: 769px) {
+  .home-container .sidebar {
+    overflow-x: hidden;
+    overflow-y: auto;
+    white-space: nowrap;
+    transition:
+      width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.26s ease,
+      visibility 0s linear 0s;
+  }
+
+  /* O conteúdo não "amassa" enquanto a barra encolhe */
+  .home-container .sidebar > * {
+    min-width: 164px;
+  }
+
+  .home-container .sidebar.desktop-hidden {
+    display: flex !important;
+    width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    opacity: 0;
+    pointer-events: none;
+    /* "visibility" só muda no fim: assim a barra some do Tab depois de fechada */
+    visibility: hidden;
+    transition:
+      width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      visibility 0s linear 0.32s;
+  }
+}
+
+/* Celular: o menu já desliza; só suaviza a curva e acompanha o fundo escurecido */
+@media (max-width: 768px) {
+  .home-container .sidebar {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* ---- Presença: entrada e saída ---- */
+.presenca-entrando {
+  animation: pr-entra 0.2s ease both;
+}
+.presenca-saindo {
+  animation: pr-sai 0.18s ease both;
+  pointer-events: none;
+}
+
+/* Janelas (modais): quem anima é a Presença. As animações antigas que cada janela trazia
+   no próprio CSS (ex.: logoutModalIn) ficam desligadas aqui; senão, quando a entrada termina,
+   a antiga recomeçava do zero e o cartão sumia e aparecia de novo ("travada"). */
+.presenca-modal > :first-child,
+.presenca-modal > :first-child > :first-child {
+  animation: none;
+}
+
+/* Janelas (modais): o wrapper NÃO pode ter opacity animada, senão o desfoque (backdrop-filter)
+   do fundo some durante a animação e "estoura" só no final. Quem faz o fade é o próprio fundo. */
+.presenca-modal.presenca-entrando,
+.presenca-modal.presenca-saindo {
+  animation: none;
+}
+.presenca-modal.presenca-entrando > :first-child {
+  animation: pr-entra 0.2s ease both;
+}
+.presenca-modal.presenca-saindo > :first-child {
+  animation: pr-sai 0.18s ease both;
+}
+
+/* Janelas (modais): o fundo escurece e o cartão "cresce" um pouco */
+.presenca-modal.presenca-entrando > :first-child > :first-child {
+  animation: pr-cartao-entra 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.presenca-modal.presenca-saindo > :first-child > :first-child {
+  animation: pr-cartao-sai 0.18s ease both;
+}
+
+/* Janela "Deseja sair": só aparece (fade), sem subir nem crescer */
+.presenca-modal.presenca-entrando > .logout-modal-overlay > .logout-modal {
+  animation: pr-entra 0.16s ease both;
+}
+.presenca-modal.presenca-saindo > .logout-modal-overlay > .logout-modal {
+  animation: pr-sai 0.14s ease both;
+}
+
+/* Menus suspensos (usuário, Categoria, Status) */
+.presenca-menu.presenca-entrando > :first-child {
+  animation: pr-menu-entra 0.18s ease both;
+  transform-origin: top right;
+}
+.presenca-menu.presenca-saindo > :first-child {
+  animation: pr-menu-sai 0.15s ease both;
+  transform-origin: top right;
+}
+
+/* Painel de notificações: aproveita a animação própria dele */
+.nt-painel.nt-saindo {
+  animation: nt-fecha 0.18s ease both;
+  pointer-events: none;
+}
+.nt-fundo.nt-saindo {
+  pointer-events: none;
+}
+
+/* Blocos que expandem e recolhem (comentários) */
+.presenca-bloco {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.presenca-bloco > * {
+  min-height: 0;
+}
+.presenca-bloco.presenca-entrando {
+  animation: pr-bloco-entra 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.presenca-bloco.presenca-saindo {
+  animation: pr-bloco-sai 0.22s ease both;
+}
+.presenca-bloco.presenca-entrando > *,
+.presenca-bloco.presenca-saindo > * {
+  overflow: hidden;
+}
+
+@keyframes pr-entra {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes pr-sai {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes pr-cartao-entra {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes pr-cartao-sai {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes pr-menu-entra {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes pr-menu-sai {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+@keyframes nt-fecha {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-8px) scale(0.97); }
+}
+@keyframes pr-bloco-entra {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to   { grid-template-rows: 1fr; opacity: 1; }
+}
+@keyframes pr-bloco-sai {
+  from { grid-template-rows: 1fr; opacity: 1; }
+  to   { grid-template-rows: 0fr; opacity: 0; }
+}
+
+/* Janelas que ainda não usam a Presença (ex.: as dos componentes SegurancaConta)
+   ganham pelo menos a entrada suave */
+.sg-janela {
+  animation: pr-cartao-entra 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-container .sidebar,
+  .home-container .sidebar.desktop-hidden {
+    transition: none !important;
+  }
+  .presenca-entrando,
+  .presenca-saindo,
+  .presenca-entrando > *,
+  .presenca-saindo > *,
+  .presenca-entrando > :first-child > :first-child,
+  .presenca-saindo > :first-child > :first-child,
+  .presenca-modal.presenca-entrando > .logout-modal-overlay > .logout-modal,
+  .presenca-modal.presenca-saindo > .logout-modal-overlay > .logout-modal,
+  .presenca-modal.presenca-entrando > :first-child,
+  .presenca-modal.presenca-saindo > :first-child,
+  .nt-painel.nt-saindo,
+  .sg-janela {
+    animation: none !important;
+  }
+}

@@ -2,6 +2,7 @@ import comentarioService from "../services/comentarioService.js";
 import ideiaService from "../services/ideiaService.js";
 import { textoComLimite, idPositivo } from "../utils/validacao.js";
 import { protegerComentarios, podeVerIdeia } from "../utils/ideiaPublica.js";
+import { registrarErro } from "../utils/registro.js";
 
 const COMENTARIO_MAX = 2000;
 
@@ -12,7 +13,7 @@ function responderErro(res, erro, mensagemPadrao) {
     return res.status(erro.status).json({ erro: erro.message });
   }
 
-  console.error(mensagemPadrao, erro);
+  registrarErro(mensagemPadrao, erro);
   return res.status(500).json({ erro: mensagemPadrao });
 }
 

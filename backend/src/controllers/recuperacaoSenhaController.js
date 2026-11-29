@@ -1,8 +1,9 @@
 import recuperacaoSenhaService from "../services/recuperacaoSenhaService.js";
+import { registrarErro } from "../utils/registro.js";
 
 async function solicitarRecuperacao(req, res) {
   try {
-    const { email } = req.body;
+    const { email } = req.body ?? {};
 
     if (typeof email !== "string" || !email.trim() || email.length > 254) {
       return res.status(400).json({
@@ -17,7 +18,7 @@ async function solicitarRecuperacao(req, res) {
         "Se o e-mail estiver cadastrado, você receberá as instruções para redefinir sua senha.",
     });
   } catch (erro) {
-    console.error("Erro ao solicitar recuperação de senha:", erro);
+    registrarErro("Erro ao solicitar recuperação de senha:", erro);
 
     return res.status(500).json({
       erro: "Não foi possível processar a solicitação.",
@@ -29,7 +30,7 @@ async function validarToken(req, res) {
   try {
     const token = req.query.token;
 
-    if (typeof token !== "string" || !token.trim()) {
+    if (typeof token !== "string" || !token.trim() || token.length > 200) {
       return res.status(400).json({
         valido: false,
         erro: "Token não informado.",
@@ -50,7 +51,7 @@ async function validarToken(req, res) {
       mensagem: "Token válido.",
     });
   } catch (erro) {
-    console.error("Erro ao validar token:", erro);
+    registrarErro("Erro ao validar token:", erro);
 
     return res.status(500).json({
       valido: false,
@@ -61,11 +62,12 @@ async function validarToken(req, res) {
 
 async function redefinirSenha(req, res) {
   try {
-    const { token, novaSenha } = req.body;
+    const { token, novaSenha } = req.body ?? {};
 
     if (
       typeof token !== "string" ||
       !token.trim() ||
+      token.length > 200 ||
       typeof novaSenha !== "string" ||
       novaSenha.length < 8 ||
       Buffer.byteLength(novaSenha, "utf8") > 72 ||
@@ -91,7 +93,7 @@ async function redefinirSenha(req, res) {
       });
     }
 
-    console.error("Erro ao redefinir senha:", erro);
+    registrarErro("Erro ao redefinir senha:", erro);
 
     return res.status(500).json({
       erro: "Não foi possível redefinir a senha.",

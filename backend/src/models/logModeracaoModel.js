@@ -1,4 +1,5 @@
 import connection from "../database/connection.js";
+import { registrarErro } from "../utils/registro.js";
 
 // Registro de quem fez o quê na moderação (auditoria).
 // Se o registro falhar, a ação do admin continua valendo: o erro só vai para o log do servidor.
@@ -23,7 +24,7 @@ async function registrar(adminId, acao, { ideiaId = null, denunciaId = null, det
 
     return resultado;
   } catch (erro) {
-    console.error("Não foi possível registrar o log de moderação:", erro.message);
+    registrarErro("Não foi possível registrar o log de moderação", erro);
     return null;
   }
 }

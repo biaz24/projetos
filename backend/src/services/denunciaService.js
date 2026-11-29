@@ -25,6 +25,9 @@ async function listarDenunciasPorIdeia(ideiaId) {
 async function atualizarStatus(id, status) {
   return await denunciaModel.atualizarStatus(id, status);
 }
+async function buscarDenunciaAbertaDoUsuario(ideiaId, usuarioId) {
+  return await denunciaModel.buscarDenunciaAbertaDoUsuario(ideiaId, usuarioId);
+}
 async function buscarAutorDaIdeia(ideiaId) {
   return await denunciaModel.buscarAutorDaIdeia(ideiaId);
 }
@@ -85,6 +88,7 @@ export default {
   listarDenunciasPorIdeia,
   atualizarStatus,
   buscarAutorDaIdeia,
+  buscarDenunciaAbertaDoUsuario,
   salvarRascunho,
   buscarRascunho,
   concluirAnalise,

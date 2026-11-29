@@ -1,37 +1,101 @@
+import crypto from "node:crypto";
 import dotenv from "dotenv";
 
 dotenv.config();
 
-const isProduction = process.env.NODE_ENV === "production";
+// Produção = NODE_ENV=production. Se esquecerem dessa variável na hospedagem, o site NÃO pode
+// ficar em modo de desenvolvimento (que mostra mais detalhes e libera endereços locais):
+// as hospedagens conhecidas são reconhecidas pelas variáveis que elas mesmas criam.
+const VARIAVEIS_DE_HOSPEDAGEM = [
+  "RENDER",
+  "RAILWAY_ENVIRONMENT",
+  "RAILWAY_PROJECT_ID",
+  "FLY_APP_NAME",
+  "DYNO",
+  "K_SERVICE",
+  "KOYEB_APP_NAME",
+  "WEBSITE_SITE_NAME",
+  "VERCEL",
+];
+const estaNaHospedagem = VARIAVEIS_DE_HOSPEDAGEM.some((nome) => Boolean(process.env[nome]));
+const isProduction =
+  process.env.NODE_ENV === "production" ||
+  (estaNaHospedagem && process.env.NODE_ENV !== "development");
 
-// Em desenvolvimento (seu computador) usamos valores padrão para facilitar.
-// Em produção (site publicado) NÃO existe padrão: se faltar, o servidor não inicia.
-// Isso evita publicar o site por engano com senha de teste.
-function lerVariavel(nome, padraoDeDesenvolvimento) {
+if (isProduction && process.env.NODE_ENV !== "production") {
+  console.warn(
+    "[AVISO] Hospedagem detectada sem NODE_ENV=production: ligando o modo de produção mesmo assim. " +
+      "Defina NODE_ENV=production nas variáveis da hospedagem.",
+  );
+}
+
+// Senhas e segredos NUNCA têm valor padrão escrito no código (tópico 3):
+// - DB_PASSWORD: obrigatória sempre. Sem ela o servidor explica o que fazer e não inicia.
+// - JWT_*: em produção são obrigatórios. No seu computador, se faltarem, o servidor cria
+//   segredos aleatórios e temporários (os logins caem a cada reinício) e avisa no terminal.
+// Valores simples e seguros (host, usuário, nome do banco) podem ter padrão.
+function lerVariavel(nome, padraoSeguro) {
   const valor = process.env[nome];
 
   if (valor !== undefined && valor.trim() !== "") {
     return valor;
   }
 
-  if (isProduction) {
+  // Em produção não existe padrão para nada: tudo vem da configuração da hospedagem.
+  if (padraoSeguro === undefined || isProduction) {
     throw new Error(
-      `A variável de ambiente ${nome} é obrigatória em produção. Configure-a no servidor de hospedagem.`,
+      `A variável ${nome} não está configurada. ` +
+        (isProduction
+          ? "Configure-a no painel da hospedagem."
+          : "Copie o arquivo .env.example para .env (pasta backend) e preencha."),
     );
   }
 
-  return padraoDeDesenvolvimento;
+  return padraoSeguro;
 }
 
-const dbPassword = lerVariavel("DB_PASSWORD", "1234");
-const jwtAccessSecret = lerVariavel("JWT_ACCESS_SECRET", "access_secret_dev");
-const jwtRefreshSecret = lerVariavel("JWT_REFRESH_SECRET", "refresh_secret_dev");
+function segredoTemporario(nome) {
+  const valor = process.env[nome];
+  if (valor !== undefined && valor.trim() !== "") return valor;
+
+  if (isProduction) {
+    throw new Error(
+      `A variável ${nome} é obrigatória em produção. Configure-a no servidor de hospedagem.`,
+    );
+  }
+
+  console.warn(
+    `[AVISO] ${nome} não está no .env: usando um segredo aleatório temporário. ` +
+      "Funciona, mas todo mundo precisa entrar de novo a cada reinício do servidor.",
+  );
+  return crypto.randomBytes(48).toString("hex");
+}
+
+// Senha do banco: aceita vazia no seu computador SE a variável existir no .env (DB_PASSWORD=).
+function lerSenhaDoBanco() {
+  const valor = process.env.DB_PASSWORD;
+  if (!isProduction && valor !== undefined) return valor;
+  return lerVariavel("DB_PASSWORD");
+}
+
+const dbPassword = lerSenhaDoBanco();
+const dbUser = lerVariavel("DB_USER", "root");
+const jwtAccessSecret = segredoTemporario("JWT_ACCESS_SECRET");
+const jwtRefreshSecret = segredoTemporario("JWT_REFRESH_SECRET");
 const frontendUrl = lerVariavel("FRONTEND_URL", "http://localhost:5173").replace(
   /\/+$/,
   "",
 );
 
 if (isProduction) {
+  // Tópico 8: o site nunca deve acessar o banco como "root" (dono de tudo).
+  // Use um usuário só com as permissões que o site precisa (veja banco/usuario-do-app.sql).
+  if (["root", "admin", "administrator", "sa"].includes(dbUser.trim().toLowerCase())) {
+    throw new Error(
+      "DB_USER não pode ser root/admin em produção. Crie um usuário só com as permissões necessárias (veja banco/usuario-do-app.sql).",
+    );
+  }
+
   const senhasFracas = ["1234", "123456", "12345678", "root", "admin", "password", "senha"];
   if (senhasFracas.includes(dbPassword.toLowerCase())) {
     throw new Error("DB_PASSWORD é uma senha fraca demais para produção.");
@@ -71,9 +135,16 @@ const env = {
 
   db: {
     host: lerVariavel("DB_HOST", "localhost"),
-    user: lerVariavel("DB_USER", "root"),
+    user: dbUser,
     password: dbPassword,
     database: lerVariavel("DB_NAME", "projetos"),
+    // Uma consulta nunca pode virar várias (parte da defesa contra injeção de SQL).
+    multipleStatements: false,
+    // Acentos e emojis sem erro (o padrão antigo do driver não guarda emojis).
+    charset: "utf8mb4",
+    connectTimeout: 10000,
+    connectionLimit: 10,
+    enableKeepAlive: true,
     // Bancos hospedados na nuvem normalmente exigem conexão criptografada.
     // Para ligar: DB_SSL=true
     ...(process.env.DB_SSL === "true" ? { ssl: { rejectUnauthorized: true } } : {}),
@@ -89,9 +160,15 @@ const env = {
     password: process.env.EMAIL_PASSWORD,
   },
 
+  // Cria/ajusta tabelas sozinho ao iniciar (precisa de CREATE/ALTER no banco).
+  // Depois que o banco estiver pronto, dá para colocar DB_MIGRACAO_AUTOMATICA=false e
+  // tirar essas permissões do usuário do site.
+  dbMigracaoAutomatica: process.env.DB_MIGRACAO_AUTOMATICA !== "false",
+
   frontendUrl,
   trustProxy,
   isProduction,
+  dbUsuarioEhRoot: ["root"].includes(dbUser.trim().toLowerCase()),
 };
 
 export default env;

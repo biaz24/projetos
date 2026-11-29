@@ -11,6 +11,11 @@ import {
 export const MSG_CONTA_SUSPENSA =
   "Esta conta foi suspensa pela moderação. Se acredita que foi um engano, entre em contato com o suporte.";
 
+// Duas abas (ou duas chamadas) renovando ao mesmo tempo é normal e NÃO é roubo de sessão.
+// Só um token trocado há mais de ALGUNS segundos sendo usado de novo é suspeito.
+export const MSG_RENOVACAO_EM_ANDAMENTO = "Renovação de sessão em andamento. Tente novamente.";
+const JANELA_DE_RENOVACAO_SEGUNDOS = 20;
+
 export const MSG_EMAIL_NAO_CONFIRMADO =
   "Confirme seu e-mail para entrar. Enviamos um link para a sua caixa de entrada.";
 
@@ -121,8 +126,17 @@ async function refresh(oldToken) {
   const tokenExistente = await refreshTokenModel.buscarPorToken(oldToken);
 
   if (!tokenExistente) {
-    // ALERTA DE SEGURANÇA: Token válido mas que não está no banco (possível reuso/roubo de token!)
-    // Revoga todas as sessões do usuário preventivamente.
+    // ALERTA DE SEGURANÇA: token válido mas que não está no banco (já foi trocado há tempo
+    // ou revogado). Pode ser reuso/roubo: revoga todas as sessões do usuário.
+    await refreshTokenModel.apagarTodosDoUsuario(decoded.id);
+    throw new Error("Sessão revogada por motivos de segurança");
+  }
+
+  if (tokenExistente.REVOKED_AT) {
+    // Foi trocado há poucos segundos: outra aba/requisição acabou de renová-lo. Isso é normal.
+    if (tokenExistente.SEGUNDOS_DESDE_TROCA <= JANELA_DE_RENOVACAO_SEGUNDOS) {
+      throw new Error(MSG_RENOVACAO_EM_ANDAMENTO);
+    }
     await refreshTokenModel.apagarTodosDoUsuario(decoded.id);
     throw new Error("Sessão revogada por motivos de segurança");
   }
@@ -137,8 +151,10 @@ async function refresh(oldToken) {
     throw new Error("Sessão revogada por motivos de segurança");
   }
 
-  // 1. Remove o token antigo do banco (Token Rotation)
-  await refreshTokenModel.apagarPorToken(oldToken);
+  // 1. "Gasta" o token antigo (Token Rotation). Só a primeira requisição consegue.
+  if (!(await refreshTokenModel.marcarComoTrocado(oldToken))) {
+    throw new Error(MSG_RENOVACAO_EM_ANDAMENTO);
+  }
 
   // 2. Gera novo par de tokens
   // E-mail e tipo vêm do banco (podem ter mudado desde a emissão do token antigo).

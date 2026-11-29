@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
 import cookieParser from "cookie-parser";
 
 import env from "./config/env.js";
@@ -10,7 +9,14 @@ import { pastaBackend } from "./config/paths.js";
 import autenticarToken from "./middlewares/authMiddleware.js";
 import { geralLimiter, limitarEscritas } from "./middlewares/rateLimiter.js";
 import { exigirOrigemPermitida, semCache } from "./middlewares/origemMiddleware.js";
+import { bloquearArquivosSensiveis } from "./middlewares/arquivosSensiveisMiddleware.js";
 import { entregarArquivo } from "./middlewares/arquivosProtegidos.js";
+import {
+  helmetDoSite,
+  opcoesCors,
+  permissoesDoNavegador,
+  redirecionarParaHttps,
+} from "./middlewares/cabecalhosMiddleware.js";
 
 import usuarioRoutes from "./routes/usuarioRoutes.js";
 import ideiaRoutes from "./routes/ideiaRoutes.js";
@@ -25,6 +31,7 @@ import notificacaoRoutes from "./routes/notificacaoRoutes.js";
 import contatoRoutes from "./routes/contatoRoutes.js";
 import moderacaoUsuarioRoutes from "./routes/moderacaoUsuarioRoutes.js";
 import recuperacaoSenhaRoutes from "./routes/recuperacaoSenhaRoutes.js";
+import { tratarErros } from "./middlewares/erroMiddleware.js";
 
 const app = express();
 
@@ -37,41 +44,47 @@ if (env.trustProxy > 0) {
   app.set("trust proxy", env.trustProxy);
 }
 
-// Cabeçalhos de segurança (HSTS, nosniff, proteção contra clickjacking etc.).
-app.use(
-  helmet({
-    crossOriginResourcePolicy: { policy: "same-site" },
-  }),
-);
+// Em produção, quem chegar por http é levado para https.
+app.use(redirecionarParaHttps(env.isProduction));
+
+// Cabeçalhos de segurança: política de conteúdo (CSP), HSTS, nosniff, anti-clickjacking, referrer...
+// (as regras estão em middlewares/cabecalhosMiddleware.js)
+app.use(helmetDoSite(env.isProduction));
+app.use(permissoesDoNavegador);
+
+// Nunca entrega arquivos de configuração/segredos (.env, .git, .sql, .pem...), mesmo por engano.
+app.use(bloquearArquivosSensiveis);
 
 // CORS: só o site (frontend) autorizado pode chamar a API pelo navegador.
 // Em produção vale apenas o endereço configurado em FRONTEND_URL.
-const origensPermitidas = new Set([env.frontendUrl]);
+const origensFixas = new Set([env.frontendUrl]);
+
+// Endereços de rede local (celular testando no mesmo Wi-Fi): http://192.168.x.x, 10.x.x.x, 172.16-31.x.x
+const REDE_LOCAL = /^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d{2,5})?$/;
+const PORTAS_DO_SITE_EM_DEV = [3000, 5173, 5174, 5175, 5176, 5177, 5178, 5179, 5180];
 
 if (!env.isProduction) {
   // Só em desenvolvimento: o Vite usa a porta 5173 e, se ela estiver ocupada (por exemplo,
   // com outra cópia do projeto aberta), pula para 5174, 5175... Liberamos 5173 a 5180.
-  const portasDoSite = [3000, 5173, 5174, 5175, 5176, 5177, 5178, 5179, 5180];
-  portasDoSite.forEach((porta) => {
-    origensPermitidas.add(`http://localhost:${porta}`);
-    origensPermitidas.add(`http://127.0.0.1:${porta}`);
+  PORTAS_DO_SITE_EM_DEV.forEach((porta) => {
+    origensFixas.add(`http://localhost:${porta}`);
+    origensFixas.add(`http://127.0.0.1:${porta}`);
   });
 }
 
-app.use(
-  cors({
-    origin(origem, callback) {
-      // Sem "origem" = chamada que não veio de uma página de outro site (Postman, mesma origem...).
-      if (!origem || origensPermitidas.has(origem)) {
-        return callback(null, true);
-      }
+// Mesma interface de um Set (só precisa do "has"), com a regra da rede local só fora de produção.
+const origensPermitidas = {
+  has(origem) {
+    if (origensFixas.has(origem)) return true;
+    if (env.isProduction) return false;
+    const m = REDE_LOCAL.exec(origem || "");
+    if (!m) return false;
+    const porta = m[3] ? Number(m[3].slice(1)) : 80;
+    return PORTAS_DO_SITE_EM_DEV.includes(porta);
+  },
+};
 
-      // Origem não autorizada: responde sem liberar o CORS (o navegador bloqueia).
-      return callback(null, false);
-    },
-    credentials: true,
-  }),
-);
+app.use(cors(opcoesCors(origensPermitidas)));
 
 app.use(exigirOrigemPermitida(origensPermitidas));
 app.use(geralLimiter);
@@ -136,19 +149,6 @@ app.use((req, res) => {
   res.status(404).json({ erro: "Rota não encontrada" });
 });
 
-app.use((err, req, res, next) => {
-  // JSON quebrado ou grande demais enviado pelo cliente: não é erro do servidor.
-  if (err?.type === "entity.parse.failed") {
-    return res.status(400).json({ erro: "JSON inválido" });
-  }
-
-  if (err?.type === "entity.too.large") {
-    return res.status(413).json({ erro: "Conteúdo muito grande" });
-  }
-
-  // O detalhe do erro fica só no log do servidor, nunca na resposta.
-  console.error("Erro interno:", err);
-  res.status(500).json({ erro: "Erro interno do servidor" });
-});
+app.use(tratarErros);
 
 export default app;

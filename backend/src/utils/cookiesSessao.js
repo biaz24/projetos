@@ -1,7 +1,9 @@
+import env from "../config/env.js";
+
 export const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+  secure: env.isProduction,
+  sameSite: env.isProduction ? "strict" : "lax",
   path: "/",
 };
 

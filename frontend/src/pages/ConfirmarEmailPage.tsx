@@ -5,6 +5,23 @@ import { fetchApi } from "../services/api";
 
 type Estado = "confirmando" | "ok" | "troca" | "erro";
 
+// O link do e-mail só pode ser usado UMA vez. No modo de desenvolvimento o React executa o
+// efeito duas vezes; sem esta guarda a 2ª chamada responderia "link inválido" mesmo com a
+// 1ª tendo funcionado. Guardamos a chamada de cada link e as duas execuções esperam a mesma.
+const chamadas = new Map<string, Promise<{ troca: boolean }>>();
+
+function confirmarUmaVez(token: string): Promise<{ troca: boolean }> {
+  let chamada = chamadas.get(token);
+  if (!chamada) {
+    chamada = fetchApi<{ troca: boolean }>("/auth/confirmar-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+    chamadas.set(token, chamada);
+  }
+  return chamada;
+}
+
 export const ConfirmarEmailPage: React.FC = () => {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
@@ -21,10 +38,7 @@ export const ConfirmarEmailPage: React.FC = () => {
         return;
       }
       try {
-        const r = await fetchApi<{ troca: boolean }>("/auth/confirmar-email", {
-          method: "POST",
-          body: JSON.stringify({ token }),
-        });
+        const r = await confirmarUmaVez(token);
         if (!cancelado) setEstado(r.troca ? "troca" : "ok");
       } catch (e) {
         if (!cancelado) {

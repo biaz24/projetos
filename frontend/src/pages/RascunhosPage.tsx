@@ -4,6 +4,7 @@ import { AppLayout } from "../components/AppLayout";
 import { fetchApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import "./Rascunhos.css";
+import { Presenca } from "../components/Presenca";
 
 interface Rascunho {
   ID: number;
@@ -344,7 +345,7 @@ export const RascunhosPage: React.FC = () => {
       </section>
 
       {/* Criar / editar rascunho */}
-      {modalOpen && (
+      <Presenca aberto={modalOpen} tipo="modal">
         <Janela
           aoFechar={() => !saving && setModalOpen(false)}
           rotulo={editId ? "Editar rascunho" : "Novo rascunho"}
@@ -416,10 +417,11 @@ export const RascunhosPage: React.FC = () => {
             </div>
           </form>
         </Janela>
-      )}
+      </Presenca>
 
       {/* Transformar rascunho em ideia */}
-      {publicarModalOpen && rascunhoParaPublicar && (
+      <Presenca aberto={publicarModalOpen} tipo="modal">
+      {rascunhoParaPublicar && (
         <Janela aoFechar={() => !publicando && fecharPublicar()} rotulo="Publicar como nova ideia">
           <div className="rs-janela-topo">
             <div>
@@ -518,6 +520,7 @@ export const RascunhosPage: React.FC = () => {
           </div>
         </Janela>
       )}
+      </Presenca>
 
       {/* Confirmar exclusão */}
       {rascunhoParaExcluir && (

@@ -3,7 +3,8 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { pastaUploads } from "../config/paths.js";
-import { detectarTipoPeloConteudo } from "../utils/tipoDeArquivo.js";
+import { detectarTipoPeloConteudo, pdfTemConteudoAtivo } from "../utils/tipoDeArquivo.js";
+import { registrarErro } from "../utils/registro.js";
 
 if (!fs.existsSync(pastaUploads)) {
   fs.mkdirSync(pastaUploads, { recursive: true });
@@ -40,7 +41,7 @@ const upload = multer({
     if (Object.hasOwn(TIPOS_PERMITIDOS, file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Tipo de arquivo não permitido. Envie JPG, PNG ou PDF."));
+      cb(Object.assign(new Error("Tipo de arquivo não permitido. Envie JPG, PNG ou PDF."), { tipoNaoPermitido: true }));
     }
   },
 });
@@ -89,7 +90,14 @@ export function receberArquivoUnico(campo) {
         }
 
         // Erro do nosso fileFilter ("Tipo de arquivo não permitido...")
-        return res.status(400).json({ erro: erro.message });
+        if (erro.tipoNaoPermitido) {
+          return res.status(400).json({ erro: erro.message });
+        }
+
+        // Qualquer outro problema (disco cheio, pasta sem permissão...): o caminho e o
+        // motivo técnico ficam só no log, nunca na resposta.
+        registrarErro("Erro ao receber arquivo", erro);
+        return res.status(500).json({ erro: "Não foi possível receber o arquivo." });
       }
 
       // Sem arquivo: o controller responde "Nenhum arquivo foi enviado".
@@ -108,6 +116,16 @@ export function receberArquivoUnico(campo) {
           });
         }
 
+        if (tipoReal === "application/pdf") {
+          const conteudo = await fs.promises.readFile(req.file.path); // no máximo 10 MB
+          if (pdfTemConteudoAtivo(conteudo)) {
+            await apagarSilenciosamente(req.file.path);
+            return res.status(400).json({
+              erro: "Este PDF contém scripts ou arquivos embutidos e não pode ser enviado. Exporte o PDF de novo (ex.: 'Salvar como PDF') e tente outra vez.",
+            });
+          }
+        }
+
         req.file.originalname = limparNomeOriginal(req.file.originalname);
         return next();
       } catch (erroInterno) {
@@ -117,5 +135,7 @@ export function receberArquivoUnico(campo) {
     });
   };
 }
+
+export { apagarSilenciosamente as apagarArquivoEnviado };
 
 export default upload;

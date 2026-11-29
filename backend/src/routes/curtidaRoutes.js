@@ -1,10 +1,11 @@
 import express from "express";
 import curtidaController from "../controllers/curtidaController.js";
 import autenticarToken from "../middlewares/authMiddleware.js";
+import { reacaoLimiter } from "../middlewares/rateLimiter.js";
 
 const router = express.Router();
 
-router.post("/curtidas", autenticarToken, curtidaController.curtirIdeia);
+router.post("/curtidas", autenticarToken, reacaoLimiter, curtidaController.curtirIdeia);
 
 router.delete(
   "/curtidas/:ideiaId",

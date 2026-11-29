@@ -2,6 +2,7 @@ import express from "express";
 import anexoController from "../controllers/anexoController.js";
 import autenticarToken from "../middlewares/authMiddleware.js";
 import { receberArquivoUnico } from "../middlewares/uploadMiddleware.js";
+import { uploadLimiter } from "../middlewares/rateLimiter.js";
 import ideiaService from "../services/ideiaService.js";
 import anexoService from "../services/anexoService.js";
 import { idPositivo } from "../utils/validacao.js";
@@ -49,6 +50,7 @@ async function validarDonoDaIdeia(req, res, next) {
 router.post(
   "/ideias/:ideiaId/anexos",
   autenticarToken,
+  uploadLimiter,
   validarDonoDaIdeia,
   receberArquivoUnico("arquivo"),
   anexoController.enviarAnexo,

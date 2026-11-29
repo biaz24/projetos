@@ -11,11 +11,16 @@ async function toggleFavorito(usuarioId, ideiaId) {
   }
 }
 
+async function removerFavorito(usuarioId, ideiaId) {
+  return await favoritoModel.desfavoritarIdeia(usuarioId, ideiaId);
+}
+
 async function listarMeusFavoritos(usuarioId) {
   return await favoritoModel.listarMeusFavoritos(usuarioId);
 }
 
 export default {
   toggleFavorito,
+  removerFavorito,
   listarMeusFavoritos,
 };

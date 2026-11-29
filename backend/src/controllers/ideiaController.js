@@ -1,6 +1,7 @@
 import ideiaService from "../services/ideiaService.js";
 import notificacaoService from "../services/notificacaoService.js";
 import logModeracaoModel from "../models/logModeracaoModel.js";
+import { registrarErro } from "../utils/registro.js";
 import {
   CATEGORIAS_VALIDAS,
   STATUS_VALIDOS,
@@ -48,7 +49,7 @@ function validarDadosDaIdeia(body) {
     String(entrada.titulo).trim() !== "";
 
   if (enviouTitulo) {
-    titulo = textoComLimite(entrada.titulo, { min: 1, max: TITULO_MAX });
+    titulo = textoComLimite(entrada.titulo, { min: 1, max: TITULO_MAX, linhaUnica: true });
 
     if (!titulo) {
       return { erro: `O título pode ter no máximo ${TITULO_MAX} caracteres` };
@@ -97,7 +98,7 @@ async function criarIdeia(req, res) {
       ideiaId: resultado.insertId,
     });
   } catch (erro) {
-    console.error("Erro ao criar ideia:", erro);
+    registrarErro("Erro ao criar ideia:", erro);
     return res.status(500).json({
       erro: "Erro ao publicar ideia",
     });
@@ -125,7 +126,7 @@ async function listarIdeias(req, res) {
       ideias: protegerListaDeIdeias(resultado.ideias, req.user.id),
     });
   } catch (erro) {
-    console.error("Erro ao listar ideias:", erro);
+    registrarErro("Erro ao listar ideias:", erro);
     return res.status(500).json({
       erro: "Erro ao buscar ideias",
     });
@@ -156,7 +157,7 @@ async function buscarIdeiaPorId(req, res) {
     // contato + chat privado (veja contatoController.js).
     return res.status(200).json(protegerAutor(ideia, usuarioId));
   } catch (erro) {
-    console.error("Erro ao buscar ideia por id:", erro);
+    registrarErro("Erro ao buscar ideia por id:", erro);
     return res.status(500).json({
       erro: "Erro ao buscar ideia",
     });
@@ -196,20 +197,25 @@ async function atualizarIdeia(req, res) {
       return res.status(400).json({ erro });
     }
 
-    await ideiaService.atualizarIdeia(
+    const resultado = await ideiaService.atualizarIdeia(
       id,
       dados.titulo,
       dados.descricao,
       dados.categoria,
       dados.status,
       dados.anonimo,
+      req.user.id,
     );
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ erro: "Ideia não encontrada" });
+    }
 
     return res.status(200).json({
       mensagem: "Ideia atualizada com sucesso",
     });
   } catch (erro) {
-    console.error("Erro ao atualizar ideia:", erro);
+    registrarErro("Erro ao atualizar ideia:", erro);
     return res.status(500).json({
       erro: "Erro ao atualizar ideia",
     });
@@ -244,7 +250,7 @@ async function deletarideia(req, res) {
       mensagem: "Ideia excluída com sucesso",
     });
   } catch (erro) {
-    console.error("Erro ao deletar ideia:", erro);
+    registrarErro("Erro ao deletar ideia:", erro);
     return res.status(500).json({
       erro: "Erro ao excluir ideia",
     });
@@ -270,7 +276,7 @@ async function listarideiasPorUsuario(req, res) {
 
     return res.status(200).json(protegerListaDeIdeias(ideias, req.user.id));
   } catch (erro) {
-    console.error("Erro ao listar ideias por usuário:", erro);
+    registrarErro("Erro ao listar ideias por usuário:", erro);
     return res.status(500).json({
       erro: "Erro ao buscar ideias do usuário",
     });
@@ -288,7 +294,7 @@ async function listarMinhasOcultas(req, res) {
 
     return res.status(200).json(ideias);
   } catch (erro) {
-    console.error("Erro ao listar ideias ocultadas:", erro);
+    registrarErro("Erro ao listar ideias ocultadas:", erro);
     return res.status(500).json({
       erro: "Erro ao buscar suas ideias ocultadas",
     });
@@ -340,7 +346,7 @@ async function reenviarIdeia(req, res) {
       mensagem: "Ideia reenviada para revisão",
     });
   } catch (erro) {
-    console.error("Erro ao reenviar ideia:", erro);
+    registrarErro("Erro ao reenviar ideia:", erro);
     return res.status(500).json({
       erro: "Erro ao reenviar ideia",
     });
@@ -369,7 +375,7 @@ async function buscarIdeiaParaAdmin(req, res) {
 
     return res.status(200).json(ideia);
   } catch (erro) {
-    console.error("Erro ao buscar ideia para administrador:", erro);
+    registrarErro("Erro ao buscar ideia para administrador:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar detalhes da ideia",
@@ -392,7 +398,7 @@ async function listarRevisoes(req, res) {
       })),
     );
   } catch (erro) {
-    console.error("Erro ao listar ideias em revisão:", erro);
+    registrarErro("Erro ao listar ideias em revisão:", erro);
     return res.status(500).json({
       erro: "Erro ao buscar ideias em revisão",
     });
@@ -440,7 +446,7 @@ async function aprovarRevisao(req, res) {
       mensagem: "Ideia aprovada e publicada novamente",
     });
   } catch (erro) {
-    console.error("Erro ao aprovar ideia:", erro);
+    registrarErro("Erro ao aprovar ideia:", erro);
     return res.status(500).json({
       erro: "Erro ao aprovar ideia",
     });
@@ -500,7 +506,7 @@ async function rejeitarRevisao(req, res) {
       mensagem: "Ideia mantida oculta e autor avisado",
     });
   } catch (erro) {
-    console.error("Erro ao rejeitar ideia:", erro);
+    registrarErro("Erro ao rejeitar ideia:", erro);
     return res.status(500).json({
       erro: "Erro ao rejeitar ideia",
     });

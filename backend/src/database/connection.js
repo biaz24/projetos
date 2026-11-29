@@ -1,7 +1,8 @@
 import mysql from "mysql2/promise";
 import env from "../config/env.js";
+import { protegerPool } from "../utils/parametrosSql.js";
 
-const connection = mysql.createPool(env.db);
+const connection = protegerPool(mysql.createPool(env.db));
 
 console.log("CONECTADO AO BANCO DE DADOS");
 
@@ -19,9 +20,17 @@ async function adicionarColunaSeNaoExistir(tabela, coluna, definicao) {
   }
 }
 
+if (env.dbUsuarioEhRoot) {
+  console.warn(
+    "[AVISO] O site está usando o usuário root do MySQL. No seu computador funciona, " +
+      "mas para publicar crie um usuário limitado (veja banco/usuario-do-app.sql). Rode: npm run banco:verificar",
+  );
+}
+
 // Migration automática de esquema para colunas e tabelas novas
 (async () => {
   try {
+    if (env.dbMigracaoAutomatica) {
     // 1. Colunas em IDEIAS
     await adicionarColunaSeNaoExistir("IDEIAS", "CATEGORIA", "VARCHAR(50) NOT NULL DEFAULT 'Geral'");
     await adicionarColunaSeNaoExistir("IDEIAS", "STATUS", "VARCHAR(30) NOT NULL DEFAULT 'Disponível'");
@@ -215,6 +224,8 @@ async function adicionarColunaSeNaoExistir(tabela, coluna, definicao) {
         CONSTRAINT fk_denuncias_contato_denunciante FOREIGN KEY (DENUNCIANTE_ID) REFERENCES USUARIOS(ID) ON DELETE CASCADE
       )
     `);
+
+    }
 
     // 12. Limpeza: remove tokens de sessão e de recuperação de senha que já expiraram
     await connection.query("DELETE FROM REFRESH_TOKENS WHERE EXPIRES_AT < NOW()");

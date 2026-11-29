@@ -7,14 +7,58 @@ let transporter = null;
 function obterTransporter() {
   if (!transporter && env.email.user && env.email.password) {
     transporter = nodemailer.createTransport({
-      service: "gmail",
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
       auth: {
         user: env.email.user,
         pass: env.email.password,
       },
+      // Reaproveita a conexão entre e-mails (abrir uma conexão nova com o Gmail a cada
+      // e-mail leva vários segundos) e nunca fica esperando para sempre: sem estes limites,
+      // uma rede que bloqueia o SMTP deixava cada envio "pendurado" por 2 minutos.
+      pool: true,
+      maxConnections: 2,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+      dnsTimeout: 8_000,
+      // Algumas redes (escolas, empresas) têm IPv6 quebrado e o envio fica lento: força IPv4.
+      family: 4,
     });
   }
   return transporter;
+}
+
+const ERROS_DE_REDE_TEMPORARIOS = new Set(["ETIMEDOUT", "ECONNRESET", "ECONNECTION", "ESOCKET", "EDNS"]);
+
+// Diagnóstico ao iniciar o servidor: diz na hora se o e-mail vai funcionar (e em quanto tempo).
+export async function verificarEmail() {
+  const t = obterTransporter();
+  if (!t) {
+    console.log(
+      env.isProduction
+        ? "[E-MAIL] ATENÇÃO: EMAIL_USER/EMAIL_PASSWORD não configurados. Ninguém conseguirá confirmar o e-mail."
+        : "[E-MAIL] Modo simulado (sem EMAIL_USER/EMAIL_PASSWORD): os links aparecem aqui no terminal.",
+    );
+    return;
+  }
+  const inicio = Date.now();
+  try {
+    await t.verify();
+    console.log(`[E-MAIL] Conexão com o Gmail OK (${Date.now() - inicio} ms).`);
+  } catch (erro) {
+    console.error(
+      `[E-MAIL] NÃO consegui conectar ao Gmail (${erro.code || erro.message}). ` +
+        "Confira a Senha de App, a internet e se a rede bloqueia as portas 465/587.",
+    );
+  }
+  if (!env.isProduction && /localhost|127\.0\.0\.1/.test(env.frontendUrl)) {
+    console.log(
+      "[E-MAIL] Dica: o link do e-mail usa " + env.frontendUrl + ", que só abre NESTE computador. " +
+        "Para abrir no celular, use FRONTEND_URL=http://IP-DO-SEU-PC:5173 e rode npm run dev:celular no frontend.",
+    );
+  }
 }
 
 async function enviarEmail({ destinatario, assunto, texto, html }) {
@@ -37,14 +81,26 @@ async function enviarEmail({ destinatario, assunto, texto, html }) {
     return { simulado: true };
   }
 
+  const mensagem = {
+    from: `"Ideia Futura" <${env.email.user}>`,
+    to: destinatario,
+    subject: assunto,
+    text: texto,
+    html: html,
+  };
+
   try {
-    return await mailTransporter.sendMail({
-      from: `"Ideia Futura" <${env.email.user}>`,
-      to: destinatario,
-      subject: assunto,
-      text: texto,
-      html: html,
-    });
+    const inicio = Date.now();
+    let resposta;
+    try {
+      resposta = await mailTransporter.sendMail(mensagem);
+    } catch (primeira) {
+      // Falha de rede passageira: tenta mais uma vez antes de desistir.
+      if (!ERROS_DE_REDE_TEMPORARIOS.has(primeira.code)) throw primeira;
+      resposta = await mailTransporter.sendMail(mensagem);
+    }
+    console.log(`[E-MAIL] "${assunto}" entregue ao Gmail em ${Date.now() - inicio} ms.`);
+    return resposta;
   } catch (erro) {
     console.error("Falha ao enviar e-mail via SMTP:", erro.message);
 

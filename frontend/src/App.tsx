@@ -109,7 +109,7 @@ export const App: React.FC = () => {
             <Route
               path="/admin/denuncias"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute somenteAdmin>
                   <AdminDenunciasPage />
                 </ProtectedRoute>
               }

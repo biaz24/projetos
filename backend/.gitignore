@@ -13,3 +13,11 @@ uploads/
 dist/
 build/
 *.log
+
+# Chaves e credenciais
+*.pem
+*.key
+*.p12
+*.pfx
+serviceAccount*.json
+*firebase-adminsdk*.json

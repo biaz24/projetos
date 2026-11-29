@@ -78,7 +78,7 @@ export const CadastroPage: React.FC = () => {
 
   return (
     <div className="auth-page-wrapper">
-      <div className="container">
+      <div className={`container${enviadoPara ? " confirmacao" : ""}`}>
         {/* Lado esquerdo */}
         <div className="left">
           <div className="logo">

@@ -37,7 +37,10 @@ function focaveisDe(janela: HTMLElement): HTMLElement[] {
 }
 
 function janelaAberta(): HTMLElement | null {
-  const todas = document.querySelectorAll<HTMLElement>('[aria-modal="true"], [role="dialog"], [role="alertdialog"]');
+  // Janela que está fechando (inert) não conta mais
+  const todas = Array.from(
+    document.querySelectorAll<HTMLElement>('[aria-modal="true"], [role="dialog"], [role="alertdialog"]'),
+  ).filter((janela) => !janela.closest("[inert]"));
   return todas.length ? todas[todas.length - 1] : null;
 }
 

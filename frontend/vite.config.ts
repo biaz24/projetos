@@ -1,8 +1,17 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
+  build: {
+    // O site publicado não leva o código-fonte original junto (tópico 11).
+    sourcemap: false,
+  },
+  esbuild: {
+    // No site publicado, console.log/debug/info são removidos (o dev continua com tudo).
+    pure: command === "build" ? ["console.log", "console.debug", "console.info"] : [],
+    drop: command === "build" ? ["debugger"] : [],
+  },
   server: {
     port: 5173,
     proxy: {
@@ -91,4 +100,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

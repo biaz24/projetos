@@ -9,6 +9,7 @@ import { Ideia, Comentario, Contato } from "../types";
 import { useRef } from "react";
 import { useDestaque } from "../utils/destaque";
 import { DenunciarIdeiaModal } from "../components/DenunciarIdeiaModal";
+import { Presenca } from "../components/Presenca";
 
 const CATEGORIES_OPTIONS = [
   "Tecnologia",
@@ -1470,7 +1471,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
       </section>
 
       {/* Modal de Editar Ideia */}
-      {isEditIdeaModalOpen && (
+      <Presenca aberto={isEditIdeaModalOpen} tipo="modal">
         <div
           role="dialog"
           aria-modal="true"
@@ -1655,10 +1656,10 @@ export const IdeiaDetalhesPage: React.FC = () => {
             </form>
           </div>
         </div>
-      )}
+      </Presenca>
 
       {/* Modal de Confirmação de Exclusão de Ideia */}
-      {isDeleteModalOpen && (
+      <Presenca aberto={isDeleteModalOpen} tipo="modal">
         <div
           role="dialog"
           aria-modal="true"
@@ -1745,10 +1746,11 @@ export const IdeiaDetalhesPage: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
+      </Presenca>
 
       {/* Modal de Contato / Adotar Ideia: pedido ao autor + chat privado */}
-      {isContactModalOpen && ideia && (
+      <Presenca aberto={isContactModalOpen} tipo="modal">
+      {ideia && (
         <div
           role="dialog"
           aria-modal="true"
@@ -1936,9 +1938,11 @@ export const IdeiaDetalhesPage: React.FC = () => {
           </div>
         </div>
       )}
+      </Presenca>
 
       {/* Modal de Denúncia */}
-      {isReportModalOpen && ideia && (
+      <Presenca aberto={isReportModalOpen} tipo="modal">
+      {ideia && (
         <DenunciarIdeiaModal
           tituloIdeia={ideia.TITULO}
           enviando={sendingReport}
@@ -1946,6 +1950,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
           aoEnviar={handleEnviarDenuncia}
         />
       )}
+      </Presenca>
     </AppLayout>
   );
 };

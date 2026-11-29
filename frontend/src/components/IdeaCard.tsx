@@ -4,6 +4,7 @@ import { Ideia, Comentario } from "../types";
 import { fetchApi } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { Presenca } from "./Presenca";
 
 interface IdeaCardProps {
   ideia: Ideia;
@@ -393,7 +394,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
       </div>
 
       {/* Seção Expansível de Comentários com Suporte a Respostas Aninhadas */}
-      {showComments && (
+      <Presenca aberto={showComments} tipo="bloco">
         <div
           style={{
             marginTop: "16px",
@@ -597,7 +598,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
             </div>
           </form>
         </div>
-      )}
+      </Presenca>
     </div>
   );
 };

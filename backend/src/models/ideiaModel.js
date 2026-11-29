@@ -1,5 +1,6 @@
 import connection from "../database/connection.js";
 import arquivoService from "../services/arquivoService.js";
+import { registrarErro } from "../utils/registro.js";
 
 async function criarIdeia(
   usuarioId,
@@ -125,7 +126,7 @@ async function registrarVisualizacao(ideiaId, usuarioId) {
     );
 
     if (existente.length > 0) {
-      return;
+      return false;
     }
 
     await connection.query(
@@ -133,8 +134,10 @@ async function registrarVisualizacao(ideiaId, usuarioId) {
        VALUES (?, ?)`,
       [ideiaId, usuarioId],
     );
+    return true; // visualização nova (o contador mudou)
   } catch (err) {
-    console.error("Erro ao registrar visualização:", err.message);
+    registrarErro("Erro ao registrar visualização", err);
+    return false;
   }
 }
 
@@ -145,12 +148,14 @@ async function atualizarIdeia(
   categoria,
   status,
   anonimo,
+  usuarioId,
 ) {
+  // O dono vai dentro do próprio SQL (camada extra além da conferência do controller).
   const [resultado] = await connection.query(
     `UPDATE IDEIAS
     SET TITULO = ?, DESCRICAO = ?, CATEGORIA = ?, STATUS = ?, ANONIMO = ?
-    WHERE ID = ?`,
-    [titulo, descricao, categoria, status, anonimo, id],
+    WHERE ID = ? AND USUARIOS_ID = ?`,
+    [titulo, descricao, categoria, status, anonimo, id, usuarioId],
   );
   return resultado;
 }

@@ -13,6 +13,11 @@ export function exigirOrigemPermitida(origensPermitidas) {
       return res.status(403).json({ erro: "Origem não permitida" });
     }
 
+    // Sem "Origin", mas o próprio navegador avisando que o pedido vem de OUTRO site: recusa também.
+    if (!origem && req.headers["sec-fetch-site"] === "cross-site") {
+      return res.status(403).json({ erro: "Origem não permitida" });
+    }
+
     return next();
   };
 }

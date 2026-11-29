@@ -2,10 +2,11 @@ import React from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const { isAuthenticated, loading } = useAuth();
+export const ProtectedRoute: React.FC<{
+  children: React.ReactNode;
+  somenteAdmin?: boolean;
+}> = ({ children, somenteAdmin = false }) => {
+  const { isAuthenticated, loading, user } = useAuth();
 
   if (loading) {
     return (
@@ -33,6 +34,12 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
 
   if (!isAuthenticated) {
     return <Navigate to="/" replace />;
+  }
+
+  // Tela de administrador: quem não é admin volta para o início.
+  // (É só conforto: quem de fato barra é o servidor, que confere o tipo no banco.)
+  if (somenteAdmin && user?.tipo !== "admin") {
+    return <Navigate to="/home" replace />;
   }
 
   return <>{children}</>;

@@ -34,7 +34,7 @@ if (env.jwt.accessSecret === env.jwt.refreshSecret) {
 }
 
 if (
-  process.env.NODE_ENV === "production" &&
+  env.isProduction &&
   (env.jwt.accessSecret.length < 32 || env.jwt.refreshSecret.length < 32)
 ) {
   throw new Error("Os segredos JWT devem ter pelo menos 32 caracteres.");

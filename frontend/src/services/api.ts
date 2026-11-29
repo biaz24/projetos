@@ -64,6 +64,14 @@ export async function fetchApi<T>(
         credentials: "include",
       });
 
+      // 409 = outra aba acabou de renovar a sessão (os cookies já são novos): é só repetir.
+      if (refreshResponse.status === 409) {
+        await new Promise((r) => setTimeout(r, 400));
+        processQueue(null);
+        isRefreshing = false;
+        return fetchApi<T>(url, options, false);
+      }
+
       if (refreshResponse.ok) {
         processQueue(null);
         isRefreshing = false;

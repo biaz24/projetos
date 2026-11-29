@@ -12,12 +12,12 @@ async function buscarPorId(id) {
   return await rascunhoModel.buscarPorId(id);
 }
 
-async function atualizarRascunho(id, titulo, descricao) {
-  return await rascunhoModel.atualizarRascunho(id, titulo, descricao);
+async function atualizarRascunho(id, titulo, descricao, usuarioId) {
+  return await rascunhoModel.atualizarRascunho(id, titulo, descricao, usuarioId);
 }
 
-async function deletarRascunho(id) {
-  return await rascunhoModel.deletarRascunho(id);
+async function deletarRascunho(id, usuarioId) {
+  return await rascunhoModel.deletarRascunho(id, usuarioId);
 }
 
 export default {

@@ -1,6 +1,8 @@
 import curtidaService from "../services/curtidaService.js";
 import ideiaService from "../services/ideiaService.js";
 import { idPositivo } from "../utils/validacao.js";
+import { podeVerIdeia, ideiaEhAnonima } from "../utils/ideiaPublica.js";
+import { registrarErro } from "../utils/registro.js";
 
 // Só ideias que existem e estão visíveis podem receber curtidas.
 async function ideiaExisteEVisivel(ideiaId) {
@@ -46,7 +48,7 @@ async function curtirIdeia(req, res) {
       total,
     });
   } catch (erro) {
-    console.error("Erro ao curtir ideia:", erro);
+    registrarErro("Erro ao curtir ideia:", erro);
 
     return res.status(500).json({
       erro: "Erro ao curtir ideia",
@@ -73,12 +75,25 @@ async function descurtirIdeia(req, res) {
       total,
     });
   } catch (erro) {
-    console.error("Erro ao remover curtida:", erro);
+    registrarErro("Erro ao remover curtida:", erro);
 
     return res.status(500).json({
       erro: "Erro ao remover curtida",
     });
   }
+}
+
+// Quem não pode abrir a ideia (oculta pela moderação) também não vê curtidas dela.
+// Devolve a ideia, ou null depois de já ter respondido 404.
+async function carregarIdeiaVisivel(req, res, ideiaId) {
+  const ideia = await ideiaService.buscarIdeiaPorId(ideiaId);
+
+  if (!podeVerIdeia(ideia, req.user)) {
+    res.status(404).json({ erro: "Ideia não encontrada" });
+    return null;
+  }
+
+  return ideia;
 }
 
 async function verificarCurtida(req, res) {
@@ -90,13 +105,15 @@ async function verificarCurtida(req, res) {
       return res.status(400).json({ erro: "ID da ideia inválido" });
     }
 
+    if (!(await carregarIdeiaVisivel(req, res, ideiaId))) return undefined;
+
     const curtido = await curtidaService.usuarioJaCurtiu(ideiaId, usuarioId);
 
     return res.status(200).json({
       curtido,
     });
   } catch (erro) {
-    console.error("Erro ao verificar curtida:", erro);
+    registrarErro("Erro ao verificar curtida:", erro);
 
     return res.status(500).json({
       erro: "Erro ao verificar curtida",
@@ -112,11 +129,20 @@ async function listarQuemCurtiu(req, res) {
       return res.status(400).json({ erro: "ID da ideia inválido" });
     }
 
-    const usuarios = await curtidaService.listarQuemCurtiu(ideiaId);
+    const ideia = await carregarIdeiaVisivel(req, res, ideiaId);
+    if (!ideia) return undefined;
+
+    let usuarios = await curtidaService.listarQuemCurtiu(ideiaId);
+
+    // Se o autor de uma ideia anônima curtir a própria ideia, o nome dele
+    // na lista acabaria com o anonimato. Só ele mesmo se enxerga ali.
+    if (ideiaEhAnonima(ideia) && Number(ideia.USUARIOS_ID) !== Number(req.user.id)) {
+      usuarios = usuarios.filter((u) => Number(u.ID) !== Number(ideia.USUARIOS_ID));
+    }
 
     return res.status(200).json(usuarios);
   } catch (erro) {
-    console.error("Erro ao listar curtidas:", erro);
+    registrarErro("Erro ao listar curtidas:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar quem curtiu",
@@ -132,13 +158,15 @@ async function contarCurtidas(req, res) {
       return res.status(400).json({ erro: "ID da ideia inválido" });
     }
 
+    if (!(await carregarIdeiaVisivel(req, res, ideiaId))) return undefined;
+
     const total = await curtidaService.contarCurtidas(ideiaId);
 
     return res.status(200).json({
       total,
     });
   } catch (erro) {
-    console.error("Erro ao contar curtidas:", erro);
+    registrarErro("Erro ao contar curtidas:", erro);
 
     return res.status(500).json({
       erro: "Erro ao contar curtidas",

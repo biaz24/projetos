@@ -129,6 +129,21 @@ img {
   margin: clamp(10px, 3vh, 30px) 0 0;
 }
 
+/* Tela "Confira seu e-mail": só ali a ilustração encolhe conforme a ALTURA da janela, para a
+   tela caber sem barra de rolagem à toa. Login e cadastro mantêm a imagem em tamanho cheio. */
+@media (min-width: 861px) {
+  .auth-page-wrapper .container.confirmacao .imagem-login {
+    max-height: clamp(90px, calc(100vh - 560px), 420px);
+    max-height: clamp(90px, calc(100dvh - 560px), 420px);
+  }
+}
+
+@media (min-width: 861px) and (max-height: 680px) {
+  .auth-page-wrapper .container.confirmacao .imagem-login {
+    display: none;
+  }
+}
+
 /* Janela estreita (metade de um notebook, tablet em pé, celular): tudo em uma coluna */
 @media (max-width: 860px) {
   .auth-page-wrapper {
@@ -253,4 +268,18 @@ img {
 .dl-folha button[style] {
   width: auto;
   height: auto;
+}
+
+
+/* ---- Conversas: em janela baixa a tela rola em vez de cortar o final ---- */
+.home-container .cv-page {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* ---- Botão X do menu: só no celular ---- */
+@media (min-width: 769px) {
+  .sidebar .sidebar-fechar-mobile {
+    display: none !important;
+  }
 }

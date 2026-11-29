@@ -176,6 +176,17 @@ async function atualizarStatus(id, status) {
 
   return resultado;
 }
+// Já existe uma denúncia desta pessoa, ainda sem decisão, sobre esta ideia?
+async function buscarDenunciaAbertaDoUsuario(ideiaId, usuarioId) {
+  const [linhas] = await connection.query(
+    `SELECT ID FROM DENUNCIAS
+     WHERE IDEIAS_ID = ? AND USUARIOS_ID = ? AND STATUS <> 'Resolvida'
+     LIMIT 1`,
+    [ideiaId, usuarioId],
+  );
+  return linhas[0];
+}
+
 async function buscarAutorDaIdeia(ideiaId) {
   const [ideias] = await connection.query(
     `SELECT USUARIOS_ID
@@ -473,6 +484,7 @@ export default {
   listarDenunciasPorIdeia,
   atualizarStatus,
   buscarAutorDaIdeia,
+  buscarDenunciaAbertaDoUsuario,
   buscarRascunho,
   salvarRascunho,
   concluirAnalise,

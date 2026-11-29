@@ -2,6 +2,8 @@ import anexoService from "../services/anexoService.js";
 import ideiaService from "../services/ideiaService.js";
 import { idPositivo } from "../utils/validacao.js";
 import { podeVerIdeia } from "../utils/ideiaPublica.js";
+import { registrarErro } from "../utils/registro.js";
+import { apagarArquivoEnviado } from "../middlewares/uploadMiddleware.js";
 
 // O dono da ideia é conferido ANTES do envio, em routes/anexoRoutes.js
 // (assim quem não é o dono nem chega a gravar arquivo no servidor).
@@ -45,7 +47,9 @@ async function enviarAnexo(req, res) {
       },
     });
   } catch (erro) {
-    console.error("Erro ao enviar anexo:", erro);
+    // Se o registro no banco falhou, o arquivo não pode ficar "órfão" no disco.
+    if (req.file?.path) await apagarArquivoEnviado(req.file.path);
+    registrarErro("Erro ao enviar anexo:", erro);
 
     return res.status(500).json({
       erro: "Erro ao enviar arquivo",
@@ -72,7 +76,7 @@ async function listarAnexosPorIdeia(req, res) {
 
     return res.status(200).json(anexos);
   } catch (erro) {
-    console.error("Erro ao buscar anexos:", erro);
+    registrarErro("Erro ao buscar anexos:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar anexos",
@@ -106,7 +110,7 @@ async function buscarAnexoPorId(req, res) {
 
     return res.status(200).json(anexo);
   } catch (erro) {
-    console.error("Erro ao buscar anexo:", erro);
+    registrarErro("Erro ao buscar anexo:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar anexo",

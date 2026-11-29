@@ -1,4 +1,5 @@
 import connection from "../database/connection.js";
+import ideiaModel from "./ideiaModel.js";
 
 // Conta nova nasce SEM e-mail confirmado (NULL explícito) e já com o aceite dos termos registrado.
 async function cadastrarUsuario(nome, email, senha, versaoTermos) {
@@ -88,12 +89,43 @@ async function trocarSenha(id, senhaHash, agoraTs) {
   }
 }
 
+// Só ignora "tabela/coluna não existe" (bancos antigos); qualquer outro erro continua sendo erro.
+async function limparSeExistir(consulta) {
+  try {
+    await consulta();
+  } catch (erro) {
+    if (erro.code !== "ER_NO_SUCH_TABLE" && erro.code !== "ER_BAD_FIELD_ERROR") throw erro;
+  }
+}
+
+// Exclui a conta e TUDO que é dela (ideias com anexos e arquivos, comentários, curtidas,
+// rascunhos...). No banco, ideias/comentários/curtidas/rascunhos não apagam sozinhos junto com
+// o usuário; sem esta limpeza o DELETE falharia para quem já usou o site.
+// Obs.: não é uma transação única (apagar arquivos do disco não dá para desfazer); se algo falhar
+// no meio, repetir a exclusão termina o trabalho.
 async function deletarUsuario(id) {
-  const [resultado] = await connection.query(
-    "DELETE FROM USUARIOS WHERE ID = ?",
-    [id],
-  );
+  const [ideias] = await connection.query("SELECT ID FROM IDEIAS WHERE USUARIOS_ID = ?", [id]);
+  for (const ideia of ideias) {
+    await ideiaModel.deletarideia(ideia.ID);
+  }
+
+  await limparSeExistir(() => connection.query("DELETE FROM COMENTARIOS WHERE USUARIOS_ID = ?", [id]));
+  await limparSeExistir(() => connection.query("DELETE FROM CURTIDAS WHERE USUARIOS_ID = ?", [id]));
+  await limparSeExistir(() => connection.query("DELETE FROM FAVORITOS WHERE USUARIOS_ID = ?", [id]));
+  await limparSeExistir(() => connection.query("DELETE FROM RASCUNHO WHERE USUARIOS_ID = ?", [id]));
+  await limparSeExistir(() => connection.query("UPDATE VISUALIZACOES SET USUARIOS_ID = NULL WHERE USUARIOS_ID = ?", [id]));
+  // Se for administrador: os rascunhos de decisão dele saem; decisões já tomadas ficam (ADMIN_ID vira NULL).
+  await limparSeExistir(() => connection.query("DELETE FROM RASCUNHOS_DENUNCIAS WHERE ADMIN_ID = ?", [id]));
+
+  const [resultado] = await connection.query("DELETE FROM USUARIOS WHERE ID = ?", [id]);
   return resultado;
+}
+
+async function contarAdmins() {
+  const [[{ total }]] = await connection.query(
+    "SELECT COUNT(*) AS total FROM USUARIOS WHERE TIPO = 'admin' AND BANIDO_EM IS NULL",
+  );
+  return Number(total);
 }
 
 async function buscarUsuarioPorEmail(email) {
@@ -179,6 +211,7 @@ async function desbanirUsuario(id) {
 
 export default {
   buscarParaModeracao,
+  contarAdmins,
   contarConteudo,
   banirUsuario,
   desbanirUsuario,

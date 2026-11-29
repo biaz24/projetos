@@ -4,6 +4,7 @@ import notificacaoService from "../services/notificacaoService.js";
 import logModeracaoModel from "../models/logModeracaoModel.js";
 import { textoComLimite, idPositivo } from "../utils/validacao.js";
 import { ideiaEstaPublica } from "../utils/ideiaPublica.js";
+import { registrarErro } from "../utils/registro.js";
 import {
   notificacaoContatoPedido,
   notificacaoContatoAceito,
@@ -23,7 +24,7 @@ const NOME_AUTOR_ANONIMO = "Autor anônimo";
 const MEDIDAS_CONVERSA = ["Nenhuma", "Encerrar conversa"];
 
 const erroInterno = (res, erro, mensagem) => {
-  console.error(mensagem, erro);
+  registrarErro(mensagem, erro);
   return res.status(500).json({ erro: mensagem });
 };
 
@@ -360,7 +361,7 @@ async function denunciar(req, res) {
     if (!contato) return undefined;
 
     const body = req.body ?? {};
-    const motivo = textoComLimite(body.motivo, { min: 1, max: MOTIVO_MAX });
+    const motivo = textoComLimite(body.motivo, { min: 1, max: MOTIVO_MAX, linhaUnica: true });
     const descricao =
       body.descricao === undefined || body.descricao === null || body.descricao === ""
         ? null

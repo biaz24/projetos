@@ -439,11 +439,11 @@ footer {
 
   padding: 20px;
 
-  background: rgba(8, 20, 45, 0.55);
+  /* aqui background: rgba(8, 20, 45, 0.55);
   backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px); */
 
-  animation: logoutOverlayIn 0.25s ease both;
+  /* aqui animation: logoutOverlayIn 0.25s ease both; */
 }
 
 .logout-modal {
@@ -460,8 +460,8 @@ footer {
   text-align: center;
 
   box-shadow: 0 24px 70px rgba(0, 20, 60, 0.22);
-
-  animation: logoutModalIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/*aqui
+  animation: logoutModalIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; */
 }
 
 /* Botão de fechar */
@@ -487,9 +487,9 @@ footer {
   font-size: 15px;
   cursor: pointer;
 
-  transition:
+  /* aqui transition:
     background 0.2s ease,
-    color 0.2s ease;
+    color 0.2s ease; */
 }
 
 .logout-modal-close:hover {
@@ -561,22 +561,23 @@ footer {
   font-weight: 600;
 
   cursor: pointer;
-
+/* 
   transition:
+  aqui
     background 0.2s ease,
     transform 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease;  */
 }
 
-.logout-modal-actions button:hover {
+/* aqui .logout-modal-actions button:hover {
   transform: translateY(-2px);
-}
+} */
 
-.logout-modal-actions button:focus-visible,
+/* aqui .logout-modal-actions button:focus-visible,
 .logout-modal-close:focus-visible {
   outline: 3px solid #93b4ff;
   outline-offset: 3px;
-}
+} */
 
 /* Cancelar */
 
@@ -607,7 +608,7 @@ footer {
 
 /* Animações suaves */
 
-@keyframes logoutOverlayIn {
+/* aqui @keyframes logoutOverlayIn {
   from {
     opacity: 0;
   }
@@ -627,7 +628,7 @@ footer {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
+} */
 
 /* Adaptação para telas pequenas */
 
@@ -698,4 +699,77 @@ footer {
 
 .sidebar .logo .sidebar-toggle i {
   font-size: 14px !important;
+}
+
+/* =================================
+   MODAL DE SAÍDA SEM ANIMAÇÃO
+================================= */
+
+.logout-modal-overlay {
+  position: fixed !important;
+  inset: 0;
+  z-index: 99999 !important;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  /* Fundo aparece imediatamente */
+  background: rgba(8, 20, 45, 0.55);
+
+  /* Remove qualquer animação */
+  animation: none !important;
+  transition: none !important;
+}
+
+.logout-modal {
+  /* Modal aparece imediatamente, sem subir */
+  animation: none !important;
+  transition: none !important;
+
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Remove transições dos elementos internos */
+.logout-modal *,
+.logout-modal-close,
+.logout-modal-actions button {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Impede que os botões se movimentem ao passar o mouse */
+.logout-modal-actions button:hover {
+  transform: none !important;
+}
+/* MODAL DE SAÍDA: PRIORIDADE SOBRE TODA A INTERFACE */
+
+.logout-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 999999 !important;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+  background: rgba(8, 20, 45, 0.55);
+
+  animation: none !important;
+  transition: none !important;
+}
+
+.logout-modal {
+  position: relative;
+  z-index: 1000000;
+
+  animation: none !important;
+  transition: none !important;
+
+  transform: none !important;
+  opacity: 1 !important;
 }

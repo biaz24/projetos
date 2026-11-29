@@ -4,11 +4,12 @@ import { useAuth } from "../context/AuthContext";
 import { fetchApi } from "../services/api";
 import type { Notificacao } from "../types";
 import { NotificacoesPainel } from "./NotificacoesPainel";
+import { Presenca } from "./Presenca";
 
 interface TopbarProps {
   desktopSidebarOpen: boolean;
   mobileSidebarOpen: boolean;
-  onOpenSidebar: () => void;
+  onToggleSidebar: () => void;
 }
 const INTERVALO_ATUALIZACAO_MS = 60000;
 
@@ -59,7 +60,7 @@ function tempoRelativo(data?: string): string {
 export const Topbar: React.FC<TopbarProps> = ({
   desktopSidebarOpen,
   mobileSidebarOpen,
-  onOpenSidebar,
+  onToggleSidebar,
 }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -212,28 +213,29 @@ export const Topbar: React.FC<TopbarProps> = ({
       className="topbar"
       style={{ position: "sticky", top: 0, zIndex: 40 }}
     >
-      {/* Botão para abrir a barra lateral */}
+      {/* Botão do menu lateral: abre e recolhe (fica sempre aqui, fora do menu) */}
       <button
         type="button"
-        onClick={onOpenSidebar}
+        onClick={onToggleSidebar}
         className={`mobile-toggle ${
           desktopSidebarOpen ? "desktop-sidebar-open" : ""
         } ${mobileSidebarOpen ? "mobile-sidebar-open" : ""}`}
-        aria-label="Abrir menu"
+        aria-label={desktopSidebarOpen ? "Recolher menu lateral" : "Abrir menu lateral"}
+        aria-expanded={desktopSidebarOpen || mobileSidebarOpen}
         style={{
-          display: desktopSidebarOpen ? "none" : "flex",
-          width: "32px",
-          minWidth: "32px",
-          maxWidth: "32px",
-          height: "32px",
-          minHeight: "32px",
-          flex: "0 0 32px",
+          display: "flex",
+          width: "36px",
+          minWidth: "36px",
+          maxWidth: "36px",
+          height: "36px",
+          minHeight: "36px",
+          flex: "0 0 36px",
           padding: 0,
           marginRight: "auto",
           background: "transparent",
           border: "none",
           boxShadow: "none",
-          borderRadius: "6px",
+          borderRadius: "8px",
           color: "#123b82",
           fontSize: "18px",
           cursor: "pointer",
@@ -265,8 +267,8 @@ export const Topbar: React.FC<TopbarProps> = ({
             <span
               style={{
                 position: "absolute",
-                top: "-6px",
-                right: "-8px",
+                top: "3px",
+                right: "-2px",
                 background: "#ef4444",
                 color: "white",
                 fontSize: "10px",
@@ -300,7 +302,7 @@ export const Topbar: React.FC<TopbarProps> = ({
             <i className="fa-solid fa-chevron-down"></i>
           </div>
 
-          {dropdownOpen && (
+          <Presenca aberto={dropdownOpen} tipo="menu">
             <div
               style={{
                 position: "absolute",
@@ -331,23 +333,26 @@ export const Topbar: React.FC<TopbarProps> = ({
                 {user?.email}
               </div>
             </div>
-          )}
+          </Presenca>
         </div>
       </div>
 
       {/* Painel de notificações */}
-      {notificacoesAberto && (
-        <NotificacoesPainel
-          notificacoes={notificacoes}
-          carregando={carregando}
-          naoLidas={naoLidas}
-          aparencia={aparenciaDoTipo}
-          tempo={tempoRelativo}
-          aoAbrir={abrirNotificacao}
-          aoMarcarTodas={marcarTodasComoLidas}
-          aoFechar={() => setNotificacoesAberto(false)}
-        />
-      )}
+      <Presenca aberto={notificacoesAberto} tipo="painel">
+        {(saindo) => (
+          <NotificacoesPainel
+            notificacoes={notificacoes}
+            carregando={carregando}
+            naoLidas={naoLidas}
+            aparencia={aparenciaDoTipo}
+            tempo={tempoRelativo}
+            aoAbrir={abrirNotificacao}
+            aoMarcarTodas={marcarTodasComoLidas}
+            aoFechar={() => setNotificacoesAberto(false)}
+            saindo={saindo}
+          />
+        )}
+      </Presenca>
     </header>
   );
 };

@@ -24,18 +24,20 @@ async function buscarPorId(id) {
   return linhas[0];
 }
 
-async function atualizarRascunho(id, titulo, descricao) {
+// O dono vai dentro do próprio SQL: mesmo que alguém esqueça a conferência no controller,
+// o banco só altera um rascunho que seja da pessoa.
+async function atualizarRascunho(id, titulo, descricao, usuarioId) {
   const [resultado] = await connection.query(
-    `UPDATE RASCUNHO SET TITULO = ?, DESCRICAO = ? WHERE ID = ?`,
-    [titulo, descricao, id],
+    `UPDATE RASCUNHO SET TITULO = ?, DESCRICAO = ? WHERE ID = ? AND USUARIOS_ID = ?`,
+    [titulo, descricao, id, usuarioId],
   );
   return resultado;
 }
 
-async function deletarRascunho(id) {
+async function deletarRascunho(id, usuarioId) {
   const [resultado] = await connection.query(
-    `DELETE FROM RASCUNHO WHERE ID = ?`,
-    [id],
+    `DELETE FROM RASCUNHO WHERE ID = ? AND USUARIOS_ID = ?`,
+    [id, usuarioId],
   );
   return resultado;
 }

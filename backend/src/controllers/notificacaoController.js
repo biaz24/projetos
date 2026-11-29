@@ -1,5 +1,6 @@
 import notificacaoService from "../services/notificacaoService.js";
 import { idPositivo } from "../utils/validacao.js";
+import { registrarErro } from "../utils/registro.js";
 
 async function listarNotificacoes(req, res) {
   try {
@@ -9,7 +10,7 @@ async function listarNotificacoes(req, res) {
 
     return res.status(200).json(notificacoes);
   } catch (erro) {
-    console.error("Erro ao listar notificações:", erro);
+    registrarErro("Erro ao listar notificações:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar notificações.",
@@ -27,7 +28,7 @@ async function contarNaoLidas(req, res) {
       total: Number(total),
     });
   } catch (erro) {
-    console.error("Erro ao contar notificações:", erro);
+    registrarErro("Erro ao contar notificações:", erro);
 
     return res.status(500).json({
       erro: "Erro ao contar notificações não lidas.",
@@ -58,7 +59,7 @@ async function marcarComoLida(req, res) {
       mensagem: "Notificação marcada como lida.",
     });
   } catch (erro) {
-    console.error("Erro ao marcar notificação como lida:", erro);
+    registrarErro("Erro ao marcar notificação como lida:", erro);
 
     return res.status(500).json({
       erro: "Erro ao marcar notificação como lida.",
@@ -76,7 +77,7 @@ async function marcarTodasComoLidas(req, res) {
       mensagem: "Todas as notificações foram marcadas como lidas.",
     });
   } catch (erro) {
-    console.error("Erro ao marcar todas as notificações como lidas:", erro);
+    registrarErro("Erro ao marcar todas as notificações como lidas:", erro);
 
     return res.status(500).json({
       erro: "Erro ao marcar notificações como lidas.",

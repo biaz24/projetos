@@ -12,6 +12,7 @@ interface Props {
   aoAbrir: (notificacao: Notificacao) => void;
   aoMarcarTodas: () => void;
   aoFechar: () => void;
+  saindo?: boolean;
 }
 
 export const NotificacoesPainel: React.FC<Props> = ({
@@ -23,6 +24,7 @@ export const NotificacoesPainel: React.FC<Props> = ({
   aoAbrir,
   aoMarcarTodas,
   aoFechar,
+  saindo = false,
 }) => {
   const [somenteNovas, setSomenteNovas] = useState(false);
 
@@ -35,9 +37,9 @@ export const NotificacoesPainel: React.FC<Props> = ({
 
   return createPortal(
     <>
-      <div className="nt-fundo" onClick={aoFechar} />
+      <div className={`nt-fundo${saindo ? " nt-saindo" : ""}`} onClick={aoFechar} />
 
-      <div className="nt-painel" role="dialog" aria-label="Notificações">
+      <div className={`nt-painel${saindo ? " nt-saindo" : ""}`} role="dialog" aria-label="Notificações" aria-hidden={saindo ? true : undefined}>
         <div className="nt-topo">
           <div className="nt-titulo">
             <h2>Notificações</h2>

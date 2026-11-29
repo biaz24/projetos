@@ -1,6 +1,19 @@
 import denunciaService from "../services/denunciaService.js";
 import logModeracaoModel from "../models/logModeracaoModel.js";
+import ideiaService from "../services/ideiaService.js";
 import { textoComLimite, idPositivo } from "../utils/validacao.js";
+import { podeVerIdeia } from "../utils/ideiaPublica.js";
+import { registrarErro } from "../utils/registro.js";
+
+const JUSTIFICATIVA_MAX = 2000;
+const TEXTO_CURTO_MAX = 100;
+
+// Confere o ID da URL. Devolve o número ou null (e já responde 400).
+function lerIdDaUrl(valor, res, mensagem = "ID inválido") {
+  const id = idPositivo(valor);
+  if (!id) res.status(400).json({ erro: mensagem });
+  return id;
+}
 
 async function criarDenuncia(req, res) {
   try {
@@ -8,7 +21,7 @@ async function criarDenuncia(req, res) {
     const usuarioId = req.user.id;
 
     const ideiaId = idPositivo(body.ideiaId);
-    const motivo = textoComLimite(body.motivo, { min: 1, max: 100 }); // coluna MOTIVO: 100
+    const motivo = textoComLimite(body.motivo, { min: 1, max: 100, linhaUnica: true }); // coluna MOTIVO: 100
     const descricao =
       body.descricao === undefined || body.descricao === null || body.descricao === ""
         ? null
@@ -26,6 +39,15 @@ async function criarDenuncia(req, res) {
       });
     }
 
+    // Quem não consegue abrir a ideia (oculta pela moderação) também não consegue denunciá-la.
+    const ideiaVisivel = await ideiaService.buscarIdeiaPorId(ideiaId);
+
+    if (!podeVerIdeia(ideiaVisivel, req.user)) {
+      return res.status(404).json({
+        erro: "Ideia não encontrada",
+      });
+    }
+
     const ideia = await denunciaService.buscarAutorDaIdeia(ideiaId);
 
     if (!ideia) {
@@ -37,6 +59,13 @@ async function criarDenuncia(req, res) {
     if (Number(ideia.USUARIOS_ID) === Number(usuarioId)) {
       return res.status(403).json({
         erro: "Você não pode denunciar sua própria ideia",
+      });
+    }
+
+    // Contra spam: uma denúncia em aberto por pessoa em cada ideia.
+    if (await denunciaService.buscarDenunciaAbertaDoUsuario(ideiaId, usuarioId)) {
+      return res.status(409).json({
+        erro: "Você já denunciou esta ideia. A denúncia está em análise.",
       });
     }
 
@@ -52,7 +81,7 @@ async function criarDenuncia(req, res) {
       denunciaId: resultado.insertId,
     });
   } catch (erro) {
-    console.error("Erro ao criar denúncia:", erro);
+    registrarErro("Erro ao criar denúncia:", erro);
 
     return res.status(500).json({
       erro: "Erro ao registrar denúncia",
@@ -81,7 +110,7 @@ async function listarDenuncias(req, res) {
       denuncias.map((d) => ({ ...d, PROPRIA_IDEIA: ehPropriaIdeia(d, req.user.id) })),
     );
   } catch (erro) {
-    console.error("Erro ao listar denúncias:", erro);
+    registrarErro("Erro ao listar denúncias:", erro);
 
     return res.status(500).json({
       erro: "Erro ao listar denúncias",
@@ -91,12 +120,14 @@ async function listarDenuncias(req, res) {
 
 async function listarDenunciasPorIdeia(req, res) {
   try {
-    const { ideiaId } = req.params;
+    const ideiaId = lerIdDaUrl(req.params.ideiaId, res, "ID da ideia inválido");
+    if (!ideiaId) return undefined;
+
     const denuncias = await denunciaService.listarDenunciasPorIdeia(ideiaId);
 
     return res.status(200).json(denuncias);
   } catch (erro) {
-    console.error("Erro ao listar histórico de denúncias da ideia:", erro);
+    registrarErro("Erro ao listar histórico de denúncias da ideia:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar histórico de denúncias da ideia",
@@ -106,7 +137,8 @@ async function listarDenunciasPorIdeia(req, res) {
 
 async function buscarDenunciaPorId(req, res) {
   try {
-    const { id } = req.params;
+    const id = lerIdDaUrl(req.params.id, res, "ID da denúncia inválido");
+    if (!id) return undefined;
 
     const denuncia = await denunciaService.buscarDenunciaPorId(id);
 
@@ -125,7 +157,7 @@ async function buscarDenunciaPorId(req, res) {
       .status(200)
       .json({ ...denuncia, PROPRIA_IDEIA: ehPropriaIdeia(denuncia, req.user.id) });
   } catch (erro) {
-    console.error("Erro ao buscar denúncia:", erro);
+    registrarErro("Erro ao buscar denúncia:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar denúncia",
@@ -135,8 +167,10 @@ async function buscarDenunciaPorId(req, res) {
 
 async function atualizarStatus(req, res) {
   try {
-    const { id } = req.params;
-    const { status } = req.body;
+    const id = lerIdDaUrl(req.params.id, res, "ID da denúncia inválido");
+    if (!id) return undefined;
+
+    const { status } = req.body ?? {};
 
     const statusPermitidos = ["Pendente", "Em análise", "Resolvida"];
 
@@ -191,7 +225,7 @@ async function atualizarStatus(req, res) {
       mensagem: "Status da denúncia atualizado com sucesso",
     });
   } catch (erro) {
-    console.error("Erro ao atualizar denúncia:", erro);
+    registrarErro("Erro ao atualizar denúncia:", erro);
 
     return res.status(500).json({
       erro: "Erro ao atualizar denúncia",
@@ -201,10 +235,24 @@ async function atualizarStatus(req, res) {
 
 async function salvarRascunho(req, res) {
   try {
-    const { id } = req.params;
+    const id = lerIdDaUrl(req.params.id, res, "ID da denúncia inválido");
+    if (!id) return undefined;
+
     const adminId = req.user.id;
 
-    const { resultado, medidaAplicada, justificativa } = req.body;
+    const { resultado, medidaAplicada, justificativa } = req.body ?? {};
+
+    for (const texto of [resultado, medidaAplicada]) {
+      if (texto != null && (typeof texto !== "string" || texto.length > TEXTO_CURTO_MAX)) {
+        return res.status(400).json({ erro: "Dados do rascunho inválidos" });
+      }
+    }
+
+    if (justificativa != null && (typeof justificativa !== "string" || justificativa.length > JUSTIFICATIVA_MAX)) {
+      return res.status(400).json({
+        erro: `A justificativa pode ter no máximo ${JUSTIFICATIVA_MAX} caracteres`,
+      });
+    }
 
     // Confirma se a denúncia existe
     const denuncia = await denunciaService.buscarDenunciaPorId(id);
@@ -232,7 +280,7 @@ async function salvarRascunho(req, res) {
       atualizado: resposta,
     });
   } catch (erro) {
-    console.error("Erro ao salvar rascunho:", erro);
+    registrarErro("Erro ao salvar rascunho:", erro);
 
     return res.status(500).json({
       erro: "Erro ao salvar rascunho",
@@ -242,7 +290,9 @@ async function salvarRascunho(req, res) {
 
 async function buscarRascunho(req, res) {
   try {
-    const { id } = req.params;
+    const id = lerIdDaUrl(req.params.id, res, "ID da denúncia inválido");
+    if (!id) return undefined;
+
     const adminId = req.user.id;
 
     // Confirma se a denúncia existe
@@ -258,7 +308,7 @@ async function buscarRascunho(req, res) {
 
     return res.status(200).json(rascunho);
   } catch (erro) {
-    console.error("Erro ao buscar rascunho:", erro);
+    registrarErro("Erro ao buscar rascunho:", erro);
 
     return res.status(500).json({
       erro: "Erro ao buscar rascunho",
@@ -267,10 +317,12 @@ async function buscarRascunho(req, res) {
 }
 async function concluirAnalise(req, res) {
   try {
-    const { id } = req.params;
+    const id = lerIdDaUrl(req.params.id, res, "ID da denúncia inválido");
+    if (!id) return undefined;
+
     const adminId = req.user.id;
 
-    const { resultado, medidaAplicada, justificativa } = req.body;
+    const { resultado, medidaAplicada, justificativa } = req.body ?? {};
 
     const resultadosPermitidos = ["Procedente", "Improcedente"];
 
@@ -303,6 +355,12 @@ async function concluirAnalise(req, res) {
       });
     }
 
+    if (justificativa.trim().length > JUSTIFICATIVA_MAX) {
+      return res.status(400).json({
+        erro: `A justificativa pode ter no máximo ${JUSTIFICATIVA_MAX} caracteres.`,
+      });
+    }
+
     const resposta = await denunciaService.concluirAnalise(
       id,
       adminId,
@@ -331,7 +389,7 @@ async function concluirAnalise(req, res) {
       return res.status(403).json({ erro: erro.message });
     }
 
-    console.error("Erro ao concluir análise:", erro);
+    registrarErro("Erro ao concluir análise:", erro);
 
     if (erro.message === "Denúncia não encontrada.") {
       return res.status(404).json({

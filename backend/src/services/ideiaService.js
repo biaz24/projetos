@@ -26,7 +26,10 @@ async function buscarIdeiaPorId(id, usuarioId = null) {
   const ideia = await ideiaModel.buscarIdeiaPorId(id);
 
   if (ideia && usuarioId && Number(ideia.USUARIOS_ID) !== Number(usuarioId)) {
-    ideiaModel.registrarVisualizacao(id, usuarioId);
+    // Registra ANTES de responder; se for uma visualização nova, relê a ideia para o contador já
+    // vir com ela (antes o número mostrado ficava um atrás até a página ser aberta de novo).
+    const novaVisualizacao = await ideiaModel.registrarVisualizacao(id, usuarioId);
+    if (novaVisualizacao) return await ideiaModel.buscarIdeiaPorId(id);
   }
 
   return ideia;
@@ -39,6 +42,7 @@ async function atualizarIdeia(
   categoria = "Geral",
   status = "Disponível",
   anonimo = false,
+  usuarioId = null,
 ) {
   return await ideiaModel.atualizarIdeia(
     id,
@@ -47,6 +51,7 @@ async function atualizarIdeia(
     categoria,
     status,
     anonimo,
+    usuarioId,
   );
 }
 

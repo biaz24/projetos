@@ -1,10 +1,12 @@
 import authService, {
   MSG_CONTA_SUSPENSA,
+  MSG_RENOVACAO_EM_ANDAMENTO,
   MSG_EMAIL_NAO_CONFIRMADO,
 } from "../services/authService.js";
 import confirmacaoEmailService from "../services/confirmacaoEmailService.js";
 import { normalizarEmail } from "../utils/validacao.js";
 import { COOKIE_OPTIONS, definirCookiesDeSessao } from "../utils/cookiesSessao.js";
+import { registrarErro } from "../utils/registro.js";
 
 // Mensagens que o authService cria de propósito e que podem ser mostradas ao usuário.
 const ERROS_DE_REFRESH_CONHECIDOS = new Set([
@@ -56,7 +58,7 @@ async function login(req, res) {
     }
 
     // Qualquer outro erro (banco fora do ar etc.) fica só no log do servidor.
-    console.error("Erro ao realizar login:", erro);
+    registrarErro("Erro ao realizar login:", erro);
     return res.status(500).json({
       erro: "Erro ao realizar login",
     });
@@ -92,6 +94,11 @@ async function refresh(req, res) {
       mensagem: "Token atualizado com sucesso",
     });
   } catch (erro) {
+    // Outra aba acabou de renovar: NÃO apaga os cookies (senão apagaria os novos, recém-gravados).
+    if (erro.message === MSG_RENOVACAO_EM_ANDAMENTO) {
+      return res.status(409).json({ erro: erro.message, codigo: "RENOVACAO_EM_ANDAMENTO" });
+    }
+
     res.clearCookie("accessToken", COOKIE_OPTIONS);
     res.clearCookie("refreshToken", COOKIE_OPTIONS);
 
@@ -100,7 +107,7 @@ async function refresh(req, res) {
       : "Refresh token inválido ou expirado";
 
     if (!ERROS_DE_REFRESH_CONHECIDOS.has(erro.message)) {
-      console.error("Erro ao renovar token:", erro);
+      registrarErro("Erro ao renovar token:", erro);
     }
 
     return res.status(401).json({ erro: mensagem });
@@ -149,7 +156,7 @@ async function confirmarEmail(req, res) {
       troca: resultado.troca,
     });
   } catch (erro) {
-    console.error("Erro ao confirmar e-mail:", erro);
+    registrarErro("Erro ao confirmar e-mail:", erro);
     return res.status(500).json({ erro: "Erro ao confirmar e-mail" });
   }
 }
@@ -160,7 +167,7 @@ async function reenviarConfirmacao(req, res) {
     const email = normalizarEmail(req.body?.email);
     if (email) await confirmacaoEmailService.reenviar(email);
   } catch (erro) {
-    console.error("Erro ao reenviar confirmação de e-mail:", erro);
+    registrarErro("Erro ao reenviar confirmação de e-mail:", erro);
   }
   return res.status(200).json({
     mensagem: "Se existir uma conta aguardando confirmação para este e-mail, enviamos um novo link.",

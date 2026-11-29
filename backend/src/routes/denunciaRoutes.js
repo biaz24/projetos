@@ -2,11 +2,12 @@ import express from "express";
 import denunciaController from "../controllers/denunciaController.js";
 import autenticarToken from "../middlewares/authMiddleware.js";
 import verificarAdmin from "../middlewares/adminMiddleware.js";
+import { denunciaLimiter } from "../middlewares/rateLimiter.js";
 
 const router = express.Router();
 
 // Usuário autenticado pode criar uma denúncia
-router.post("/denuncias", autenticarToken, denunciaController.criarDenuncia);
+router.post("/denuncias", autenticarToken, denunciaLimiter, denunciaController.criarDenuncia);
 
 // Apenas administrador pode listar denúncias
 router.get(

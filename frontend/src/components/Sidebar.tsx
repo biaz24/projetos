@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { fetchApi } from "../services/api";
+import { Presenca } from "./Presenca";
 
 interface SidebarProps {
   desktopOpen: boolean;
@@ -61,7 +62,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Executa o logout após a confirmação
   const handleLogout = () => {
     setConfirmarSaida(false);
-    logout();
+    // Espera a janela terminar de sumir antes de sair, senão a página some junto e corta a animação
+    const reduzir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      logout();
+    }, reduzir ? 0 : 200);
   };
 
   return (
@@ -109,17 +114,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>IdeiaFutura</span>
           </div>
 
-          {/* Botão para fechar o menu no celular */}
-          {(desktopOpen || mobileOpen) && (
-            <button
-              type="button"
-              onClick={handleToggleSidebar}
-              className="sidebar-toggle"
-              aria-label="Recolher menu lateral"
-            >
-              <i className="fa-solid fa-bars"></i>
-            </button>
-          )}
+          {/* Só no celular: X para fechar o menu (no computador, o botão fica na barra de cima) */}
+          <button
+            type="button"
+            onClick={handleToggleSidebar}
+            className="sidebar-toggle sidebar-fechar-mobile"
+            aria-label="Fechar menu lateral"
+          >
+            <i className="fa-solid fa-xmark"></i>
+          </button>
         </div>
 
         {/* Menu de navegação */}
@@ -235,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </aside>
 
       {/* Modal de confirmação de saída */}
-      {confirmarSaida && (
+      <Presenca aberto={confirmarSaida} tipo="modal">
         <div
           className="logout-modal-overlay"
           onClick={() => setConfirmarSaida(false)}
@@ -293,7 +296,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
         </div>
-      )}
+      </Presenca>
     </>
   );
 };

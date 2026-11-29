@@ -2,7 +2,7 @@ import { Router } from "express";
 import usuarioController from "../controllers/usuarioController.js";
 import autenticarToken from "../middlewares/authMiddleware.js";
 import verificarAdmin from "../middlewares/adminMiddleware.js";
-import { cadastroLimiter, trocaSenhaLimiter } from "../middlewares/rateLimiter.js";
+import { cadastroLimiter, trocaSenhaLimiter, editarPerfilLimiter, excluirContaLimiter } from "../middlewares/rateLimiter.js";
 
 const router = Router();
 
@@ -25,11 +25,13 @@ router.get(
 router.put(
   "/usuarios/:id",
   autenticarToken,
+  editarPerfilLimiter,
   usuarioController.atualizarUsuario,
 );
 router.delete(
   "/usuarios/:id",
   autenticarToken,
+  excluirContaLimiter,
   usuarioController.deletarUsuario,
 );
 

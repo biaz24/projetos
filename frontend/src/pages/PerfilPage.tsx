@@ -10,6 +10,7 @@ import { fetchApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import { Ideia } from "../types";
 import { useDestaque } from "../utils/destaque";
+import { Presenca } from "../components/Presenca";
 
 interface UserStats {
   ideias_count: number;
@@ -493,7 +494,7 @@ export const PerfilPage: React.FC = () => {
       </section>
 
       {/* Modal de Edição de Perfil */}
-      {modalOpen && (
+      <Presenca aberto={modalOpen} tipo="modal">
         <div
           role="dialog"
           aria-modal="true"
@@ -634,7 +635,7 @@ export const PerfilPage: React.FC = () => {
             </form>
           </div>
         </div>
-      )}
+      </Presenca>
     </AppLayout>
   );
 };

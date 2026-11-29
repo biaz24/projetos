@@ -1,4 +1,5 @@
 import connection from "../database/connection.js";
+import { registrarErro } from "../utils/registro.js";
 
 // "conexao" é opcional: serve para criar a notificação DENTRO de uma transação
 // (ex.: a moderação conclui a denúncia e a notificação é gravada junto, no mesmo COMMIT).
@@ -48,7 +49,7 @@ async function criarSemFalhar(
       contatoId,
     );
   } catch (erro) {
-    console.error("Não foi possível criar a notificação:", erro.message);
+    registrarErro("Não foi possível criar a notificação", erro);
     return null;
   }
 }
