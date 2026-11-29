@@ -179,21 +179,37 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
     }
   };
 
+  const [sobreBloco, setSobreBloco] = useState(false);
+
+  const abrirIdeia = (e: React.MouseEvent) => {
+    // cliques em botões (salvar, comentários), links e campos não abrem a ideia
+    if ((e.target as HTMLElement).closest("button, a, input, textarea, select, label, [data-sem-abrir]")) return;
+    // quem estava selecionando texto para copiar não deve ser levado para outra página
+    if (window.getSelection()?.toString()) return;
+    navigate(`/ideia/${ideia.ID}`);
+  };
+
   // Separação de comentários raiz e respostas
   const rootComments = comentarios.filter((c) => !c.PARENT_ID);
   const getReplies = (parentId: number) => comentarios.filter((c) => c.PARENT_ID === parentId);
 
   return (
     <div
+      onClick={abrirIdeia}
+      onMouseEnter={() => setSobreBloco(true)}
+      onMouseLeave={() => setSobreBloco(false)}
       style={{
+        cursor: "pointer",
         background: "white",
         borderRadius: "12px",
-        border: "1px solid #e6eaf0",
+        border: `1px solid ${sobreBloco ? "#bfdbfe" : "#e6eaf0"}`,
         padding: "20px",
         marginBottom: "16px",
-        boxShadow: "0 2px 4px rgba(0, 0, 0, 0.02)",
+        boxShadow: sobreBloco ? "0 4px 14px rgba(7, 50, 124, 0.08)" : "0 2px 4px rgba(0, 0, 0, 0.02)",
+        transition: "border-color 0.15s ease, box-shadow 0.15s ease",
       }}
     >
+      {/* O bloco todo é clicável (menos botões, links e campos). O teclado usa o título, que é um link. */}
       <div
         style={{
           display: "flex",
@@ -204,7 +220,6 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
       >
         {/* Ícone de Categoria Real */}
         <div
-          onClick={() => navigate(`/ideia/${ideia.ID}`)}
           title={`Categoria: ${ideia.CATEGORIA || "Geral"}`}
           style={{
             width: "48px",
@@ -217,7 +232,6 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
             justifyContent: "center",
             fontSize: "20px",
             flexShrink: 0,
-            cursor: "pointer",
           }}
         >
           <i className={categoryConfig.icon}></i>
@@ -229,7 +243,6 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
             <h3
               role="link"
               tabIndex={0}
-              onClick={() => navigate(`/ideia/${ideia.ID}`)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -281,13 +294,11 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
           </div>
 
           <p
-            onClick={() => navigate(`/ideia/${ideia.ID}`)}
             style={{
               fontSize: "11px",
               color: "#475569",
               lineHeight: "1.6",
               marginBottom: "12px",
-              cursor: "pointer",
             }}
           >
             {ideia.DESCRICAO}
@@ -370,7 +381,6 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
 
             {/* Visualizações */}
             <div
-              onClick={() => navigate(`/ideia/${ideia.ID}`)}
               role="img"
               aria-label={`${(ideia as any).visualizacoes_count || 1} visualizações`}
               style={{
@@ -379,7 +389,6 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                 gap: "4px",
                 fontSize: "11px",
                 color: "#64748b",
-                cursor: "pointer",
               }}
             >
               <i className="fa-regular fa-eye" style={{ fontSize: "14px" }}></i>
@@ -396,7 +405,9 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
       {/* Seção Expansível de Comentários com Suporte a Respostas Aninhadas */}
       <Presenca aberto={showComments} tipo="bloco">
         <div
+          data-sem-abrir
           style={{
+            cursor: "auto",
             marginTop: "16px",
             paddingTop: "16px",
             borderTop: "1px solid #f1f5f9",
