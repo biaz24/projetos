@@ -1,7 +1,7 @@
 /* Termos de Uso e Política de Privacidade. Classes começam com "dl-". */
 
 .dl-pagina {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom-letra, 1));
   padding: 32px 16px 56px;
   background: #f3f5f9;
   font-family: Arial, Helvetica, sans-serif;

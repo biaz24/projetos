@@ -24,7 +24,7 @@ body {
 
 #root {
   height: auto;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom-letra, 1));
 }
 
 img,
@@ -41,13 +41,13 @@ img {
 
 /* O menu e a área de conteúdo ocupam a altura da janela; só o conteúdo rola. */
 .home-container {
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh / var(--zoom-letra, 1));
+  height: calc(100dvh / var(--zoom-letra, 1));
 }
 
 .sidebar {
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh / var(--zoom-letra, 1));
+  height: calc(100dvh / var(--zoom-letra, 1));
   overflow-y: auto;
   flex-shrink: 0;
 }
@@ -87,8 +87,8 @@ img {
 /* ---- 3. Login, cadastro, recuperar senha, confirmar e-mail ---- */
 
 .auth-page-wrapper {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh / var(--zoom-letra, 1));
+  min-height: calc(100dvh / var(--zoom-letra, 1));
   padding: clamp(8px, 2.5vw, 30px);
   align-items: center;
 }
@@ -97,7 +97,7 @@ img {
   width: 100%;
   max-width: 1200px;
   height: auto;
-  min-height: min(720px, calc(100vh - 2 * clamp(8px, 2.5vw, 30px)));
+  min-height: min(720px, calc((100vh - 2 * clamp(8px, 2.5vw, 30px)) / var(--zoom-letra, 1)));
   max-height: none;
   margin: 0 auto;
   overflow: hidden; /* só recorta os cantos arredondados; a altura cresce com o conteúdo */
@@ -237,8 +237,8 @@ img {
 /* ---- 4. Termos de Uso e Política de Privacidade ---- */
 
 .dl-pagina {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh / var(--zoom-letra, 1));
+  min-height: calc(100dvh / var(--zoom-letra, 1));
 }
 
 /* ---- 5. Nada pode vazar para o lado ---- */

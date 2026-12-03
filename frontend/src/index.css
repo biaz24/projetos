@@ -16,7 +16,7 @@ html, body, #root {
 
 .auth-page-wrapper {
   width: 100%;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom-letra, 1));
   display: flex;
   justify-content: center;
   align-items: center;

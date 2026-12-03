@@ -13,7 +13,7 @@ export const ProtectedRoute: React.FC<{
       <div
         style={{
           display: "flex",
-          height: "100vh",
+          height: "calc(100vh / var(--zoom-letra, 1))",
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: "#f4f6f8",
@@ -22,7 +22,7 @@ export const ProtectedRoute: React.FC<{
         }}
       >
         <div style={{ textAlign: "center" }}>
-          <i
+          <i aria-hidden="true"
             className="fa-solid fa-spinner fa-spin"
             style={{ fontSize: "2rem", marginBottom: "1rem", color: "#4f46e5" }}
           ></i>
@@ -55,7 +55,7 @@ export const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({
       <div
         style={{
           display: "flex",
-          height: "100vh",
+          height: "calc(100vh / var(--zoom-letra, 1))",
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: "#f4f6f8",
@@ -64,7 +64,7 @@ export const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({
         }}
       >
         <div style={{ textAlign: "center" }}>
-          <i
+          <i aria-hidden="true"
             className="fa-solid fa-spinner fa-spin"
             style={{ fontSize: "2rem", marginBottom: "1rem", color: "#4f46e5" }}
           ></i>

@@ -69,21 +69,21 @@ export const ConfirmarEmailPage: React.FC = () => {
             Confirmar o e-mail protege a plataforma <br />
             contra contas falsas.
           </p>
-          <img src="/img/imagem1.png" alt="" className="imagem-recuperacao" />
+          <img src="/img/imagem1.webp" alt="" className="imagem-recuperacao" />
         </div>
 
         <div className="right">
           <div className="card">
             {estado === "confirmando" && (
               <div className="card-feedback">
-                <i className="fa-solid fa-spinner fa-spin feedback-icon"></i>
+                <i aria-hidden="true" className="fa-solid fa-spinner fa-spin feedback-icon"></i>
                 <h3>Confirmando seu e-mail...</h3>
               </div>
             )}
 
             {(estado === "ok" || estado === "troca") && (
               <div className="card-feedback sucesso">
-                <i className="fa-solid fa-circle-check feedback-icon"></i>
+                <i aria-hidden="true" className="fa-solid fa-circle-check feedback-icon"></i>
                 <h3>{estado === "ok" ? "E-mail confirmado!" : "Novo e-mail confirmado!"}</h3>
                 <p>
                   {estado === "ok"
@@ -98,7 +98,7 @@ export const ConfirmarEmailPage: React.FC = () => {
 
             {estado === "erro" && (
               <div className="card-feedback erro">
-                <i className="fa-solid fa-circle-xmark feedback-icon"></i>
+                <i aria-hidden="true" className="fa-solid fa-circle-xmark feedback-icon"></i>
                 <h3>Não deu certo</h3>
                 <p>{mensagemErro}</p>
                 <Link to="/" className="btn-secondary" style={{ display: "inline-block", textDecoration: "none" }}>

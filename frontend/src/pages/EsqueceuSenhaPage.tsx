@@ -42,7 +42,7 @@ export const EsqueceuSenhaPage: React.FC = () => {
     <div className="auth-page-wrapper">
       <div className="container">
         {/* Painel Esquerdo */}
-        <div className="left">
+        <header className="left">
           <div className="logo">
             <span>Ideia Futura</span>
           </div>
@@ -59,7 +59,7 @@ export const EsqueceuSenhaPage: React.FC = () => {
 
           {/* Imagem para o tema claro */}
           <img
-            src="/img/imagem1.png"
+            src="/img/imagem1.webp"
             alt=""
             aria-hidden="true"
             className="imagem-recuperacao imagem-recuperacao-clara"
@@ -67,15 +67,15 @@ export const EsqueceuSenhaPage: React.FC = () => {
 
           {/* Imagem para o tema escuro */}
           <img
-            src="img/imagem1escura.png"
+            src="img/imagem1escura.webp"
             alt=""
             aria-hidden="true"
             className="imagem-recuperacao imagem-recuperacao-escura"
           />
-        </div>
+        </header>
 
         {/* Painel Direito */}
-        <div className="right">
+        <main className="right">
           <div className="card">
             {!submitted ? (
               <>
@@ -86,8 +86,8 @@ export const EsqueceuSenhaPage: React.FC = () => {
                 </p>
 
                 {erro && (
-                  <div className="alert-box" role="alert">
-                    <i className="fa-solid fa-circle-exclamation"></i>
+                  <div className="alert-box" role="alert" id="erro-email">
+                    <i aria-hidden="true" className="fa-solid fa-circle-exclamation"></i>
                     <span>{erro}</span>
                   </div>
                 )}
@@ -98,9 +98,11 @@ export const EsqueceuSenhaPage: React.FC = () => {
                   </label>
 
                   <div className="input-box">
-                    <i className="fa-regular fa-envelope"></i>
+                    <i aria-hidden="true" className="fa-regular fa-envelope"></i>
                     <input
                       id="emailInput"
+                      aria-invalid={erro ? true : undefined}
+                      aria-describedby={erro ? "erro-email" : undefined}
                       type="email"
                       placeholder="exemplo@email.com"
                       value={email}
@@ -116,7 +118,7 @@ export const EsqueceuSenhaPage: React.FC = () => {
               </>
             ) : (
               <div className="card-feedback sucesso">
-                <i className="fa-solid fa-circle-check feedback-icon"></i>
+                <i aria-hidden="true" className="fa-solid fa-circle-check feedback-icon"></i>
                 <h3>E-mail enviado!</h3>
                 <p>
                   Se o endereço <strong>{email}</strong> estiver cadastrado em
@@ -135,7 +137,7 @@ export const EsqueceuSenhaPage: React.FC = () => {
 
             <div className="register">
               <Link to="/">
-                <i
+                <i aria-hidden="true"
                   className="fa-solid fa-arrow-left"
                   style={{ marginRight: "5px" }}
                 ></i>
@@ -143,7 +145,7 @@ export const EsqueceuSenhaPage: React.FC = () => {
               </Link>
             </div>
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

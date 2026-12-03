@@ -97,3 +97,23 @@ html[data-theme="dark"] .auth-page-wrapper .imagem-login-escura {
   opacity: 1;
   filter: none;
 }
+
+/* Tela "Esqueceu a senha": só uma ilustração por tema (antes as duas apareciam no tema claro). */
+.imagem-recuperacao.imagem-recuperacao-clara {
+  display: block;
+}
+
+.imagem-recuperacao.imagem-recuperacao-escura {
+  display: none;
+}
+
+html[data-theme="dark"] .imagem-recuperacao.imagem-recuperacao-clara {
+  display: none;
+}
+
+html[data-theme="dark"] .auth-page-wrapper .imagem-recuperacao.imagem-recuperacao-escura {
+  display: block;
+  visibility: visible;
+  opacity: 1;
+  filter: none;
+}

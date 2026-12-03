@@ -1,0 +1,76 @@
+/* Tamanho do texto (Meu perfil). Classes começam com "tt-". Reaproveita o cartão "tm-card". */
+
+.tm-card .tt-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tm-card .tt-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #cfd8e8;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e3a8a;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tm-card .tt-botao:hover:not(:disabled) {
+  background: #f3f6fc;
+  border-color: #93b4f5;
+}
+
+.tm-card .tt-botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tt-menor { font-size: 13px; }
+.tt-maior { font-size: 19px; }
+
+.tt-valor {
+  min-width: 52px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.tm-card .tt-restaurar {
+  height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tm-card .tt-restaurar:hover:not(:disabled) { text-decoration: underline; }
+.tm-card .tt-restaurar:disabled { opacity: 0.45; cursor: default; }
+
+html[data-theme="dark"] .tm-card .tt-botao {
+  background-color: #1e2536;
+  border-color: #384254;
+  color: #d7dcea;
+}
+
+html[data-theme="dark"] .tm-card .tt-botao:hover:not(:disabled) {
+  background-color: #121824;
+  border-color: #678cd5;
+}
+
+html[data-theme="dark"] .tt-valor { color: #d7dcea; }
+html[data-theme="dark"] .tm-card .tt-restaurar { color: #93b4f5; background-color: transparent; }

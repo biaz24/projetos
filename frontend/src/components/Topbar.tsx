@@ -5,6 +5,7 @@ import { fetchApi } from "../services/api";
 import type { Notificacao } from "../types";
 import { NotificacoesPainel } from "./NotificacoesPainel";
 import { Presenca } from "./Presenca";
+import { TamanhoLetra } from "./TamanhoLetra";
 
 interface TopbarProps {
   desktopSidebarOpen: boolean;
@@ -243,11 +244,13 @@ export const Topbar: React.FC<TopbarProps> = ({
           justifyContent: "center",
         }}
       >
-        <i className="fa-solid fa-bars"></i>
+        <i aria-hidden="true" className="fa-solid fa-bars"></i>
       </button>
 
       {/* Área direita: notificações e usuário */}
       <div className="topbar-right" style={{ marginLeft: "auto" }}>
+        <TamanhoLetra />
+
         {/* Botão de notificações */}
         <button
           className="notification-button nt-sino"
@@ -261,7 +264,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               : "Notificações"
           }
         >
-          <i className="fa-regular fa-bell"></i>
+          <i aria-hidden="true" className="fa-regular fa-bell"></i>
 
           {naoLidas > 0 && (
             <span
@@ -290,17 +293,20 @@ export const Topbar: React.FC<TopbarProps> = ({
 
         {/* Usuário e Dropdown */}
         <div style={{ position: "relative" }}>
-          <div
+          <button
+            type="button"
             className="user-area"
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            style={{ cursor: "pointer", userSelect: "none" }}
+            aria-haspopup="true"
+            aria-expanded={dropdownOpen}
+            aria-label={`Menu do usuário: ${user?.nome || "Usuário"}`}
           >
             <div className="user-icon">
-              <i className="fa-solid fa-user"></i>
+              <i aria-hidden="true" className="fa-solid fa-user"></i>
             </div>
             <span>{user?.nome || "Usuário"}</span>
-            <i className="fa-solid fa-chevron-down"></i>
-          </div>
+            <i aria-hidden="true" className="fa-solid fa-chevron-down"></i>
+          </button>
 
           <Presenca aberto={dropdownOpen} tipo="menu">
             <div

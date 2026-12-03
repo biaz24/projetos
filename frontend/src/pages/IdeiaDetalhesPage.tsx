@@ -10,6 +10,7 @@ import { useRef } from "react";
 import { useDestaque } from "../utils/destaque";
 import { DenunciarIdeiaModal } from "../components/DenunciarIdeiaModal";
 import { Presenca } from "../components/Presenca";
+import { ConfirmarModal } from "../components/ConfirmarModal";
 
 const CATEGORIES_OPTIONS = [
   "Tecnologia",
@@ -458,8 +459,13 @@ export const IdeiaDetalhesPage: React.FC = () => {
     }
   };
 
-  const handleDeleteComment = async (commentId: number) => {
-    if (!window.confirm("Deseja realmente excluir este comentário?")) return;
+  // O clique na lixeira só abre a janela de confirmação; a exclusão acontece ao confirmar.
+  const [comentarioParaExcluir, setComentarioParaExcluir] = useState<number | null>(null);
+  const handleDeleteComment = (commentId: number) => setComentarioParaExcluir(commentId);
+
+  const confirmarExclusaoDoComentario = async () => {
+    const commentId = comentarioParaExcluir;
+    if (commentId === null) return;
 
     setDeletingCommentId(commentId);
     try {
@@ -470,6 +476,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
       showToast(err.message || "Erro ao excluir comentário", "error");
     } finally {
       setDeletingCommentId(null);
+      setComentarioParaExcluir(null);
     }
   };
 
@@ -514,13 +521,13 @@ export const IdeiaDetalhesPage: React.FC = () => {
             padding: "4px 0",
           }}
         >
-          <i className="fa-solid fa-arrow-left"></i>
+          <i aria-hidden="true" className="fa-solid fa-arrow-left"></i>
           Voltar
         </button>
 
         {loading ? (
           <div style={{ textAlign: "center", padding: "60px 0" }}>
-            <i
+            <i aria-hidden="true"
               className="fa-solid fa-spinner fa-spin"
               style={{ fontSize: "2rem", color: "#07327c" }}
             ></i>
@@ -650,7 +657,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                     flexShrink: 0,
                   }}
                 >
-                  <i className={categoryConfig.icon}></i>
+                  <i aria-hidden="true" className={categoryConfig.icon}></i>
                 </div>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -711,7 +718,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                             gap: "4px",
                           }}
                         >
-                          <i
+                          <i aria-hidden="true"
                             className={statusConfig.icon}
                             style={{ fontSize: "10px" }}
                           ></i>
@@ -742,7 +749,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                               gap: "6px",
                             }}
                           >
-                            <i className="fa-solid fa-handshake"></i>
+                            <i aria-hidden="true" className="fa-solid fa-handshake"></i>
                             Adotar / Contatar Autor
                           </button>
 
@@ -764,7 +771,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                               gap: "6px",
                             }}
                           >
-                            <i className="fa-solid fa-flag"></i>
+                            <i aria-hidden="true" className="fa-solid fa-flag"></i>
                             Denunciar
                           </button>
                         </>
@@ -796,7 +803,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                               gap: "6px",
                             }}
                           >
-                            <i className="fa-solid fa-pen-to-square"></i>
+                            <i aria-hidden="true" className="fa-solid fa-pen-to-square"></i>
                             Editar ideia
                           </button>
 
@@ -818,7 +825,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                               gap: "6px",
                             }}
                           >
-                            <i className="fa-solid fa-trash"></i>
+                            <i aria-hidden="true" className="fa-solid fa-trash"></i>
                             Excluir ideia
                           </button>
                         </>
@@ -857,7 +864,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                           fontSize: "10px",
                         }}
                       >
-                        <i className="fa-solid fa-user"></i>
+                        <i aria-hidden="true" className="fa-solid fa-user"></i>
                       </div>
                       <span style={{ fontWeight: "bold" }}>
                         {ideia.ANONIMO
@@ -910,7 +917,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                       gap: "8px",
                     }}
                   >
-                    <i className="fa-solid fa-paperclip"></i>
+                    <i aria-hidden="true" className="fa-solid fa-paperclip"></i>
                     Anexos
                   </h3>
 
@@ -940,7 +947,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                           fontSize: "12px",
                         }}
                       >
-                        <i
+                        <i aria-hidden="true"
                           className={
                             anexo.TIPO === "application/pdf" ||
                             anexo.NOME_ARQUIVO.toLowerCase().endsWith(".pdf")
@@ -959,7 +966,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
 
                         <span style={{ flex: 1 }}>{anexo.NOME_ARQUIVO}</span>
 
-                        <i
+                        <i aria-hidden="true"
                           className="fa-solid fa-arrow-up-right-from-square"
                           style={{ fontSize: "11px", color: "#64748b" }}
                         ></i>
@@ -991,7 +998,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                       color: "#475569",
                     }}
                   >
-                    <i
+                    <i aria-hidden="true"
                       className="fa-regular fa-comment"
                       style={{ fontSize: "14px" }}
                     ></i>
@@ -1012,12 +1019,12 @@ export const IdeiaDetalhesPage: React.FC = () => {
                       color: "#475569",
                     }}
                   >
-                    <i
+                    <i aria-hidden="true"
                       className="fa-regular fa-eye"
                       style={{ fontSize: "14px" }}
                     ></i>
                     <span style={{ fontWeight: "bold" }}>
-                      {(ideia as any).visualizacoes_count || 1}
+                      {(ideia as any).visualizacoes_count ?? 0}
                     </span>
                     <small style={{ color: "#64748b", fontSize: "10px" }}>
                       Visualizações Reais
@@ -1039,7 +1046,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                       padding: "4px",
                     }}
                   >
-                    <i
+                    <i aria-hidden="true"
                       className={
                         curtido ? "fa-solid fa-heart" : "fa-regular fa-heart"
                       }
@@ -1091,7 +1098,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                   gap: "8px",
                 }}
               >
-                <i className="fa-regular fa-comments"></i>
+                <i aria-hidden="true" className="fa-regular fa-comments"></i>
                 Comentários ({comentarios.length})
               </h3>
 
@@ -1197,7 +1204,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                                     fontSize: "12px",
                                   }}
                                 >
-                                  <i className="fa-solid fa-pencil"></i>
+                                  <i aria-hidden="true" className="fa-solid fa-pencil"></i>
                                 </button>
                               )}
 
@@ -1219,7 +1226,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                                     opacity: isDeletingThis ? 0.5 : 1,
                                   }}
                                 >
-                                  <i
+                                  <i aria-hidden="true"
                                     className={
                                       isDeletingThis
                                         ? "fa-solid fa-spinner fa-spin"
@@ -1233,7 +1240,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
 
                           {isEditingThis ? (
                             <div style={{ marginTop: "8px" }}>
-                              <textarea
+                              <textarea aria-label="Editar comentário"
                                 value={editingText}
                                 onChange={(e) => setEditingText(e.target.value)}
                                 style={{
@@ -1359,7 +1366,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                                           opacity: isDeletingReply ? 0.5 : 1,
                                         }}
                                       >
-                                        <i
+                                        <i aria-hidden="true"
                                           className={
                                             isDeletingReply
                                               ? "fa-solid fa-spinner fa-spin"
@@ -1421,7 +1428,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                 )}
 
                 <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                  <textarea
+                  <textarea aria-label="Escrever comentário"
                     placeholder={
                       replyParentId
                         ? "Escreva sua resposta..."
@@ -1509,7 +1516,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
               Editar Ideia
             </h3>
             <form onSubmit={handleSaveEditIdea}>
-              <label
+              <label htmlFor="edit-titulo"
                 style={{
                   fontSize: "12px",
                   fontWeight: "bold",
@@ -1519,7 +1526,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
               >
                 Título
               </label>
-              <input
+              <input id="edit-titulo"
                 type="text"
                 value={editTitulo}
                 onChange={(e) => setEditTitulo(e.target.value)}
@@ -1536,7 +1543,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                 style={{ display: "flex", gap: "12px", marginBottom: "14px" }}
               >
                 <div style={{ flex: 1 }}>
-                  <label
+                  <label htmlFor="edit-categoria"
                     style={{
                       fontSize: "12px",
                       fontWeight: "bold",
@@ -1546,7 +1553,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                   >
                     Categoria
                   </label>
-                  <select
+                  <select id="edit-categoria"
                     value={editCategoria}
                     onChange={(e) => setEditCategoria(e.target.value)}
                     style={{
@@ -1565,7 +1572,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                 </div>
 
                 <div style={{ flex: 1 }}>
-                  <label
+                  <label htmlFor="edit-status"
                     style={{
                       fontSize: "12px",
                       fontWeight: "bold",
@@ -1575,7 +1582,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                   >
                     Status
                   </label>
-                  <select
+                  <select id="edit-status"
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value)}
                     style={{
@@ -1594,7 +1601,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                 </div>
               </div>
 
-              <label
+              <label htmlFor="edit-descricao"
                 style={{
                   fontSize: "12px",
                   fontWeight: "bold",
@@ -1604,7 +1611,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
               >
                 Descrição *
               </label>
-              <textarea
+              <textarea id="edit-descricao"
                 value={editDescricao}
                 onChange={(e) => setEditDescricao(e.target.value)}
                 required
@@ -1776,7 +1783,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
               padding: "24px",
               maxWidth: "480px",
               width: "100%",
-              maxHeight: "90vh",
+              maxHeight: "calc(90vh / var(--zoom-letra, 1))",
               overflowY: "auto",
               boxSizing: "border-box",
             }}
@@ -1803,7 +1810,7 @@ export const IdeiaDetalhesPage: React.FC = () => {
                   cursor: "pointer",
                 }}
               >
-                <i className="fa-solid fa-xmark"></i>
+                <i aria-hidden="true" className="fa-solid fa-xmark"></i>
               </button>
             </div>
 
@@ -1951,6 +1958,18 @@ export const IdeiaDetalhesPage: React.FC = () => {
         />
       )}
       </Presenca>
+
+      <ConfirmarModal
+        aberto={comentarioParaExcluir !== null}
+        titulo="Excluir este comentário?"
+        mensagem="O comentário será removido e não poderá ser recuperado."
+        textoConfirmar="Sim, excluir"
+        icone="fa-trash"
+        perigo
+        enviando={deletingCommentId !== null}
+        aoConfirmar={confirmarExclusaoDoComentario}
+        aoCancelar={() => setComentarioParaExcluir(null)}
+      />
     </AppLayout>
   );
 };

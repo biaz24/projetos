@@ -8,6 +8,10 @@ import "./acessibilidade.css";
 import "./transicoes.css";
 import "./tema-escuro.css";
 import "./tema-ajustes.css";
+import { aplicarTamanho, lerTamanho } from "./utils/tamanhoTexto";
+
+// Aplica o tamanho de texto salvo antes de desenhar a tela (evita "pulo" ao abrir).
+aplicarTamanho(lerTamanho());
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

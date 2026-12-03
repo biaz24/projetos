@@ -5,6 +5,7 @@ import { fetchApi } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { Presenca } from "./Presenca";
+import { ConfirmarModal } from "./ConfirmarModal";
 
 interface IdeaCardProps {
   ideia: Ideia;
@@ -24,6 +25,20 @@ const STATUS_MAP: Record<string, { bg: string; color: string; icon: string }> = 
   Disponível: { bg: "#dcfce7", color: "#166534", icon: "fa-solid fa-circle-check" },
   "Em desenvolvimento": { bg: "#fef3c7", color: "#92400e", icon: "fa-solid fa-spinner fa-spin" },
   Concluída: { bg: "#dbeafe", color: "#1e40af", icon: "fa-solid fa-flag-checkered" },
+};
+
+// Na lista, só o começo da descrição aparece; a ideia inteira abre ao clicar no card ou em "ver mais".
+const LIMITE_DESCRICAO = 220;
+
+const descricaoLonga = (texto?: string) => (texto ?? "").length > LIMITE_DESCRICAO;
+
+const resumoDaDescricao = (texto?: string) => {
+  const t = texto ?? "";
+  if (t.length <= LIMITE_DESCRICAO) return t;
+  const corte = t.slice(0, LIMITE_DESCRICAO);
+  const ultimoEspaco = corte.lastIndexOf(" ");
+  // corta numa palavra inteira e tira pontuação solta no fim
+  return (ultimoEspaco > 120 ? corte.slice(0, ultimoEspaco) : corte).replace(/[\s,.;:!?-]+$/, "");
 };
 
 export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
@@ -160,8 +175,13 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
     }
   };
 
-  const handleDeleteComment = async (commentId: number) => {
-    if (!window.confirm("Deseja realmente excluir este comentário?")) return;
+  // O clique na lixeira só abre a janela de confirmação; a exclusão acontece ao confirmar.
+  const [comentarioParaExcluir, setComentarioParaExcluir] = useState<number | null>(null);
+  const handleDeleteComment = (commentId: number) => setComentarioParaExcluir(commentId);
+
+  const confirmarExclusaoDoComentario = async () => {
+    const commentId = comentarioParaExcluir;
+    if (commentId === null) return;
 
     setDeletingCommentId(commentId);
     try {
@@ -176,6 +196,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
       showToast(err.message || "Erro ao excluir comentário", "error");
     } finally {
       setDeletingCommentId(null);
+      setComentarioParaExcluir(null);
     }
   };
 
@@ -234,7 +255,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
             flexShrink: 0,
           }}
         >
-          <i className={categoryConfig.icon}></i>
+          <i aria-hidden="true" className={categoryConfig.icon}></i>
         </div>
 
         {/* Conteúdo Principal */}
@@ -288,7 +309,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                 gap: "4px",
               }}
             >
-              <i className={statusConfig.icon} style={{ fontSize: "9px" }}></i>
+              <i aria-hidden="true" className={statusConfig.icon} style={{ fontSize: "9px" }}></i>
               {ideia.STATUS || "Disponível"}
             </span>
           </div>
@@ -301,7 +322,26 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
               marginBottom: "12px",
             }}
           >
-            {ideia.DESCRICAO}
+            {resumoDaDescricao(ideia.DESCRICAO)}
+            {descricaoLonga(ideia.DESCRICAO) && (
+              <>
+                {"… "}
+                <span
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`Ver mais sobre ${ideia.TITULO}`}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      navigate(`/ideia/${ideia.ID}`);
+                    }
+                  }}
+                  style={{ color: "#2563eb", fontWeight: "bold", cursor: "pointer", whiteSpace: "nowrap" }}
+                >
+                  ver mais
+                </span>
+              </>
+            )}
           </p>
 
           {/* Autor */}
@@ -319,7 +359,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                 fontSize: "9px",
               }}
             >
-              <i className="fa-solid fa-user"></i>
+              <i aria-hidden="true" className="fa-solid fa-user"></i>
             </div>
             <span style={{ fontSize: "10px", color: "#64748b", fontWeight: "bold" }}>
               {ideia.ANONIMO ? "Anônimo" : ideia.NOME_AUTOR || "Usuário"}
@@ -355,7 +395,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                 padding: "2px",
               }}
             >
-              <i className={isSaved ? "fa-solid fa-bookmark" : "fa-regular fa-bookmark"}></i>
+              <i aria-hidden="true" className={isSaved ? "fa-solid fa-bookmark" : "fa-regular fa-bookmark"}></i>
             </button>
 
             {/* Botão de Comentários Interativo */}
@@ -375,14 +415,14 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                 padding: "4px",
               }}
             >
-              <i className="fa-regular fa-comment" style={{ fontSize: "14px" }}></i>
+              <i aria-hidden="true" className="fa-regular fa-comment" style={{ fontSize: "14px" }}></i>
               <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>{comentariosCount}</span>
             </button>
 
             {/* Visualizações */}
             <div
               role="img"
-              aria-label={`${(ideia as any).visualizacoes_count || 1} visualizações`}
+              aria-label={`${(ideia as any).visualizacoes_count ?? 0} visualizações`}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -391,8 +431,8 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                 color: "#64748b",
               }}
             >
-              <i className="fa-regular fa-eye" style={{ fontSize: "14px" }}></i>
-              <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>{(ideia as any).visualizacoes_count || 1}</span>
+              <i aria-hidden="true" className="fa-regular fa-eye" style={{ fontSize: "14px" }}></i>
+              <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>{(ideia as any).visualizacoes_count ?? 0}</span>
             </div>
           </div>
 
@@ -471,7 +511,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                               onClick={() => handleStartEditComment(c)}
                               style={{ background: "none", border: "none", color: "#2563eb", cursor: "pointer", fontSize: "11px" }}
                             >
-                              <i className="fa-solid fa-pencil"></i>
+                              <i aria-hidden="true" className="fa-solid fa-pencil"></i>
                             </button>
                           )}
 
@@ -482,7 +522,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                               disabled={isDeletingThis}
                               style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", fontSize: "11px", opacity: isDeletingThis ? 0.5 : 1 }}
                             >
-                              <i className={isDeletingThis ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-trash"}></i>
+                              <i aria-hidden="true" className={isDeletingThis ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-trash"}></i>
                             </button>
                           )}
                         </div>
@@ -490,7 +530,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
 
                       {isEditingThis ? (
                         <div style={{ marginTop: "6px" }}>
-                          <input
+                          <input aria-label="Editar comentário"
                             type="text"
                             value={editingText}
                             onChange={(e) => setEditingText(e.target.value)}
@@ -544,7 +584,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
                                     disabled={isDeletingReply}
                                     style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", fontSize: "10px", opacity: isDeletingReply ? 0.5 : 1 }}
                                   >
-                                    <i className={isDeletingReply ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-trash"}></i>
+                                    <i aria-hidden="true" className={isDeletingReply ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-trash"}></i>
                                   </button>
                                 )}
                               </div>
@@ -574,7 +614,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
             )}
 
             <div style={{ display: "flex", gap: "8px" }}>
-              <input
+              <input aria-label="Escrever comentário"
                 type="text"
                 placeholder={replyParentId ? "Escreva sua resposta..." : "Escreva um comentário..."}
                 value={novoComentario}
@@ -610,6 +650,18 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({ ideia, onToggleSave }) => {
           </form>
         </div>
       </Presenca>
+
+      <ConfirmarModal
+        aberto={comentarioParaExcluir !== null}
+        titulo="Excluir este comentário?"
+        mensagem="O comentário será removido e não poderá ser recuperado."
+        textoConfirmar="Sim, excluir"
+        icone="fa-trash"
+        perigo
+        enviando={deletingCommentId !== null}
+        aoConfirmar={confirmarExclusaoDoComentario}
+        aoCancelar={() => setComentarioParaExcluir(null)}
+      />
     </div>
   );
 };

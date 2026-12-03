@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppLayout } from "../components/AppLayout";
 import { StatCard } from "../components/StatCard";
 import { SeletorTema } from "../components/SeletorTema";
+import { TamanhoTexto } from "../components/TamanhoTexto";
 import { SegurancaConta } from "../components/SegurancaConta";
 import { EmptyState } from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
@@ -181,15 +182,19 @@ export const PerfilPage: React.FC = () => {
                 fontSize: "28px",
               }}
             >
-              <i className="fa-solid fa-user"></i>
-              <div
+              <i aria-hidden="true" className="fa-solid fa-user"></i>
+              <button
+                type="button"
                 onClick={handleOpenEditModal}
+                aria-label="Editar perfil"
                 style={{
                   position: "absolute",
                   bottom: 0,
                   right: 0,
                   width: "20px",
                   height: "20px",
+                  padding: 0,
+                  border: "none",
                   borderRadius: "50%",
                   background: "#07327c",
                   color: "white",
@@ -200,8 +205,8 @@ export const PerfilPage: React.FC = () => {
                   cursor: "pointer",
                 }}
               >
-                <i className="fa-solid fa-pencil"></i>
-              </div>
+                <i aria-hidden="true" className="fa-solid fa-pencil"></i>
+              </button>
             </div>
 
             <div>
@@ -212,7 +217,7 @@ export const PerfilPage: React.FC = () => {
                 {user?.email}
               </p>
               <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "10px", color: "#94a3b8" }}>
-                <i className="fa-regular fa-calendar"></i>
+                <i aria-hidden="true" className="fa-regular fa-calendar"></i>
                 <span>{formatMemberDate(userCreatedAt)}</span>
               </div>
             </div>
@@ -236,12 +241,14 @@ export const PerfilPage: React.FC = () => {
               gap: "6px",
             }}
           >
-            <i className="fa-solid fa-pen-to-square"></i>
+            <i aria-hidden="true" className="fa-solid fa-pen-to-square"></i>
             Editar perfil
           </button>
         </div>
 
         <SeletorTema />
+
+        <TamanhoTexto />
 
         <SegurancaConta />
 
@@ -312,7 +319,7 @@ export const PerfilPage: React.FC = () => {
 
         {loading ? (
           <div style={{ textAlign: "center", padding: "30px 0" }}>
-            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: "1.5rem", color: "#07327c" }}></i>
+            <i aria-hidden="true" className="fa-solid fa-spinner fa-spin" style={{ fontSize: "1.5rem", color: "#07327c" }}></i>
           </div>
         ) : visao === "ocultas" ? (
           ideiasOcultas.length === 0 ? (
@@ -443,7 +450,14 @@ export const PerfilPage: React.FC = () => {
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
                     <h4 style={{ fontSize: "13px", color: "#1e3a8a", margin: 0 }}>
-                      {item.TITULO}
+                      {/* Link de verdade (teclado e leitor de tela); o clique no bloco todo continua funcionando */}
+                      <Link
+                        to={`/ideia/${item.ID}`}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ color: "inherit", textDecoration: "none" }}
+                      >
+                        {item.TITULO}
+                      </Link>
                     </h4>
                     <span
                       style={{
@@ -478,14 +492,14 @@ export const PerfilPage: React.FC = () => {
 
                 <div style={{ display: "flex", alignItems: "center", gap: "20px", fontSize: "11px", color: "#64748b" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                    <i className="fa-regular fa-comment"></i>
+                    <i aria-hidden="true" className="fa-regular fa-comment"></i>
                     <span>{item.comentarios_count || 0}</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                    <i className="fa-regular fa-eye"></i>
-                    <span>{item.visualizacoes_count || 1}</span>
+                    <i aria-hidden="true" className="fa-regular fa-eye"></i>
+                    <span>{item.visualizacoes_count ?? 0}</span>
                   </div>
-                  <i className="fa-solid fa-chevron-right" style={{ color: "#94a3b8", fontSize: "10px" }}></i>
+                  <i aria-hidden="true" className="fa-solid fa-chevron-right" style={{ color: "#94a3b8", fontSize: "10px" }}></i>
                 </div>
               </div>
             ))}
@@ -529,15 +543,15 @@ export const PerfilPage: React.FC = () => {
                 onClick={() => setModalOpen(false)}
                 style={{ background: "none", border: "none", fontSize: "16px", cursor: "pointer", color: "#64748b", width: "auto", height: "auto", padding: "4px" }}
               >
-                <i className="fa-solid fa-xmark"></i>
+                <i aria-hidden="true" className="fa-solid fa-xmark"></i>
               </button>
             </div>
 
             <form onSubmit={handleSaveProfile}>
-              <label style={{ fontSize: "12px", color: "#1e3a8a", fontWeight: "bold", display: "block", marginBottom: "6px" }}>
+              <label htmlFor="perfil-nome" style={{ fontSize: "12px", color: "#1e3a8a", fontWeight: "bold", display: "block", marginBottom: "6px" }}>
                 Nome de usuário
               </label>
-              <input
+              <input id="perfil-nome"
                 type="text"
                 value={editNome}
                 onChange={(e) => setEditNome(e.target.value)}
@@ -553,10 +567,10 @@ export const PerfilPage: React.FC = () => {
                 }}
               />
 
-              <label style={{ fontSize: "12px", color: "#1e3a8a", fontWeight: "bold", display: "block", marginBottom: "6px" }}>
+              <label htmlFor="perfil-email" style={{ fontSize: "12px", color: "#1e3a8a", fontWeight: "bold", display: "block", marginBottom: "6px" }}>
                 E-mail
               </label>
-              <input
+              <input id="perfil-email"
                 type="email"
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
@@ -574,10 +588,10 @@ export const PerfilPage: React.FC = () => {
 
               {emailMudou && (
                 <>
-                  <label style={{ fontSize: "12px", color: "#1e3a8a", fontWeight: "bold", display: "block", marginBottom: "6px" }}>
+                  <label htmlFor="perfil-senha-atual" style={{ fontSize: "12px", color: "#1e3a8a", fontWeight: "bold", display: "block", marginBottom: "6px" }}>
                     Sua senha atual (para trocar o e-mail). Enviaremos um link de confirmação ao novo endereço.
                   </label>
-                  <input
+                  <input id="perfil-senha-atual"
                     type="password"
                     value={editSenhaAtual}
                     onChange={(e) => setEditSenhaAtual(e.target.value)}

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { OlhoSenha } from "../components/OlhoSenha";
 import { ReenviarConfirmacao } from "../components/ReenviarConfirmacao";
 import "../../css/style.css";
 
@@ -17,6 +18,8 @@ export const CadastroPage: React.FC = () => {
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [aceito, setAceito] = useState(false);
+  // qual campo causou o erro de validação (para aria-invalid); vazio = erro geral
+  const [campoErro, setCampoErro] = useState<"senha" | "confirmar" | "aceite" | null>(null);
   const [enviadoPara, setEnviadoPara] = useState<string | null>(null);
 
   const { cadastrar } = useAuth();
@@ -30,8 +33,10 @@ export const CadastroPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
+    setCampoErro(null);
 
     if (senha !== confirmarSenha) {
+      setCampoErro("confirmar");
       setMessage({ text: "As senhas não são iguais!", isError: true });
       return;
     }
@@ -45,6 +50,7 @@ export const CadastroPage: React.FC = () => {
       /[^A-Za-z0-9]/.test(senha);
 
     if (!senhaForte) {
+      setCampoErro("senha");
       setMessage({
         text: "A senha deve ter de 8 a 72 caracteres, com uma letra maiúscula, um número e um caractere especial.",
         isError: true,
@@ -53,6 +59,7 @@ export const CadastroPage: React.FC = () => {
     }
 
     if (!aceito) {
+      setCampoErro("aceite");
       setMessage({
         text: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.",
         isError: true,
@@ -80,7 +87,7 @@ export const CadastroPage: React.FC = () => {
     <div className="auth-page-wrapper">
       <div className={`container${enviadoPara ? " confirmacao" : ""}`}>
         {/* Lado esquerdo */}
-        <div className="left">
+        <header className="left">
           <div className="logo">
             <span>Ideia Futura</span>
           </div>
@@ -98,7 +105,7 @@ export const CadastroPage: React.FC = () => {
 
           {/* Imagem para o tema claro */}
           <img
-            src="/img/imagem2.png"
+            src="/img/imagem2.webp"
             alt=""
             aria-hidden="true"
             className="imagem-login imagem-login-clara"
@@ -106,19 +113,20 @@ export const CadastroPage: React.FC = () => {
 
           {/* Imagem para o tema escuro */}
           <img
-            src="/img/imagem2escura.png"
+            src="/img/imagem2escura.webp"
             alt=""
             aria-hidden="true"
             className="imagem-login imagem-login-escura"
           />
-        </div>
+        </header>
 
         {/* Lado direito */}
-        <div className="right">
+        <main className="right">
           <div className="card">
             {enviadoPara ? (
               <div style={{ textAlign: "center" }}>
                 <i
+                  aria-hidden="true"
                   className="fa-regular fa-envelope-open"
                   style={{
                     fontSize: "44px",
@@ -143,12 +151,13 @@ export const CadastroPage: React.FC = () => {
                 <p>Preencha os dados para se cadastrar</p>
 
                 <form onSubmit={handleSubmit}>
-                  <label>
+                  <label htmlFor="cad-nome">
                     <b>Nome de usuário</b>
                   </label>
                   <div className="input-box">
-                    <i className="fa-regular fa-user"></i>
+                    <i className="fa-regular fa-user" aria-hidden="true"></i>
                     <input
+                      id="cad-nome"
                       ref={nomeRef}
                       type="text"
                       placeholder="Digite seu nome de usuário"
@@ -158,12 +167,13 @@ export const CadastroPage: React.FC = () => {
                     />
                   </div>
 
-                  <label>
+                  <label htmlFor="cad-email">
                     <b>E-mail</b>
                   </label>
                   <div className="input-box">
-                    <i className="fa-regular fa-envelope"></i>
+                    <i className="fa-regular fa-envelope" aria-hidden="true"></i>
                     <input
+                      id="cad-email"
                       type="email"
                       placeholder="Digite seu e-mail"
                       value={email}
@@ -172,44 +182,44 @@ export const CadastroPage: React.FC = () => {
                     />
                   </div>
 
-                  <label>
+                  <label htmlFor="cad-senha">
                     <b>Senha</b>
                   </label>
                   <div className="input-box">
-                    <i className="fa-solid fa-lock"></i>
+                    <i className="fa-solid fa-lock" aria-hidden="true"></i>
                     <input
+                      id="cad-senha"
+                      aria-invalid={campoErro === "senha" || undefined}
+                      aria-describedby={campoErro === "senha" ? "message" : undefined}
                       type={mostrarSenha ? "text" : "password"}
                       placeholder="Digite sua senha"
                       value={senha}
                       onChange={(e) => setSenha(e.target.value)}
                       required
                     />
-                    <i
-                      className={`fa-regular ${mostrarSenha ? "fa-eye-slash" : "fa-eye"}`}
-                      onClick={() => setMostrarSenha(!mostrarSenha)}
-                      style={{ cursor: "pointer" }}
-                    ></i>
+                    <OlhoSenha visivel={mostrarSenha} aoAlternar={() => setMostrarSenha(!mostrarSenha)} />
                   </div>
 
-                  <label>
+                  <label htmlFor="cad-confirmar">
                     <b>Confirme sua Senha</b>
                   </label>
                   <div className="input-box">
-                    <i className="fa-solid fa-lock"></i>
+                    <i className="fa-solid fa-lock" aria-hidden="true"></i>
                     <input
+                      id="cad-confirmar"
+                      aria-invalid={campoErro === "confirmar" || undefined}
+                      aria-describedby={campoErro === "confirmar" ? "message" : undefined}
                       type={mostrarConfirmarSenha ? "text" : "password"}
                       placeholder="Confirme sua senha"
                       value={confirmarSenha}
                       onChange={(e) => setConfirmarSenha(e.target.value)}
                       required
                     />
-                    <i
-                      className={`fa-regular ${mostrarConfirmarSenha ? "fa-eye-slash" : "fa-eye"}`}
-                      onClick={() =>
-                        setMostrarConfirmarSenha(!mostrarConfirmarSenha)
-                      }
-                      style={{ cursor: "pointer" }}
-                    ></i>
+                    <OlhoSenha
+                      visivel={mostrarConfirmarSenha}
+                      aoAlternar={() => setMostrarConfirmarSenha(!mostrarConfirmarSenha)}
+                      rotulo="confirmação da senha"
+                    />
                   </div>
 
                   <label
@@ -227,6 +237,8 @@ export const CadastroPage: React.FC = () => {
                   >
                     <input
                       id="aceite-termos"
+                      aria-invalid={campoErro === "aceite" || undefined}
+                      aria-describedby={campoErro === "aceite" ? "message" : undefined}
                       type="checkbox"
                       checked={aceito}
                       onChange={(e) => setAceito(e.target.checked)}
@@ -266,6 +278,7 @@ export const CadastroPage: React.FC = () => {
                   {message && (
                     <p
                       id="message"
+                      role={message.isError ? "alert" : "status"}
                       style={{
                         color: message.isError ? "red" : "green",
                         marginTop: "15px",
@@ -284,7 +297,7 @@ export const CadastroPage: React.FC = () => {
               </>
             )}
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

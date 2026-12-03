@@ -2,6 +2,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { OlhoSenha } from "../components/OlhoSenha";
 import { ReenviarConfirmacao } from "../components/ReenviarConfirmacao";
 import "../../css/style.css";
 
@@ -55,7 +56,7 @@ export const LoginPage: React.FC = () => {
     <div className="auth-page-wrapper">
       <div className="container">
         {/* Lado esquerdo */}
-        <div className="left">
+        <header className="left">
           <div className="logo">
             <span>Ideia Futura</span>
           </div>
@@ -72,7 +73,7 @@ export const LoginPage: React.FC = () => {
 
           {/* Imagem para o tema claro */}
           <img
-            src="/img/imagem1.png"
+            src="/img/imagem1.webp"
             alt=""
             aria-hidden="true"
             className="imagem-login imagem-login-clara"
@@ -80,15 +81,15 @@ export const LoginPage: React.FC = () => {
 
           {/* Imagem para o tema escuro */}
           <img
-            src="/img/imagem1escura.png"
+            src="/img/imagem1escura.webp"
             alt=""
             aria-hidden="true"
             className="imagem-login imagem-login-escura"
           />
-        </div>
+        </header>
 
         {/* Lado direito */}
-        <div className="right">
+        <main className="right">
           <div className="card">
             <h2>Bem-vindo de volta!</h2>
             <p>
@@ -96,13 +97,16 @@ export const LoginPage: React.FC = () => {
             </p>
 
             <form onSubmit={handleSubmit}>
-              <label>
+              <label htmlFor="login-email">
                 <b>E-mail</b>
               </label>
               <div className="input-box">
-                <i className="fa-regular fa-envelope"></i>
+                <i className="fa-regular fa-envelope" aria-hidden="true"></i>
                 <input
+                  id="login-email"
                   ref={emailRef} // Liga a referência ao campo email
+                  aria-invalid={message?.isError || undefined}
+                  aria-describedby={message ? "message" : undefined}
                   type="email"
                   placeholder="Digite seu e-mail"
                   value={email}
@@ -111,23 +115,22 @@ export const LoginPage: React.FC = () => {
                 />
               </div>
 
-              <label>
+              <label htmlFor="login-senha">
                 <b>Senha</b>
               </label>
               <div className="input-box">
-                <i className="fa-solid fa-lock"></i>
+                <i className="fa-solid fa-lock" aria-hidden="true"></i>
                 <input
+                  id="login-senha"
+                  aria-invalid={message?.isError || undefined}
+                  aria-describedby={message ? "message" : undefined}
                   type={mostrarSenha ? "text" : "password"}
                   placeholder="Digite sua senha"
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                   required
                 />
-                <i
-                  className={`fa-regular ${mostrarSenha ? "fa-eye-slash" : "fa-eye"}`}
-                  onClick={() => setMostrarSenha(!mostrarSenha)}
-                  style={{ cursor: "pointer" }}
-                ></i>
+                <OlhoSenha visivel={mostrarSenha} aoAlternar={() => setMostrarSenha(!mostrarSenha)} />
               </div>
 
               <Link to="/esqueceu-senha" className="forgot">
@@ -141,6 +144,7 @@ export const LoginPage: React.FC = () => {
               {message && (
                 <p
                   id="message"
+                  role={message.isError ? "alert" : "status"}
                   style={{ color: message.isError ? "red" : "green" }}
                 >
                   {message.text}
@@ -169,7 +173,7 @@ export const LoginPage: React.FC = () => {
               <Link to="/privacidade">Política de Privacidade</Link>
             </p>
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

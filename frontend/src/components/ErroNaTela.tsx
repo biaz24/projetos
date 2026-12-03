@@ -22,7 +22,7 @@ export class ErroNaTela extends React.Component<{ children: React.ReactNode }, E
       <main
         role="alert"
         style={{
-          minHeight: "100vh",
+          minHeight: "calc(100vh / var(--zoom-letra, 1))",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",

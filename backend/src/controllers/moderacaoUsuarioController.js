@@ -117,7 +117,7 @@ async function aplicarPenalidade(req, res) {
     if (acao === "banir") {
       await usuarioModel.banirUsuario(id, motivoLimpo);
     } else {
-      await usuarioModel.deletarUsuario(id);
+      await usuarioModel.deletarUsuario(id, req.user.id);
     }
 
     await logModeracaoModel.registrar(

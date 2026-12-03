@@ -103,7 +103,41 @@ async function limparSeExistir(consulta) {
 // o usuário; sem esta limpeza o DELETE falharia para quem já usou o site.
 // Obs.: não é uma transação única (apagar arquivos do disco não dá para desfazer); se algo falhar
 // no meio, repetir a exclusão termina o trabalho.
-async function deletarUsuario(id) {
+// Quando a conta some, as denúncias ainda abertas sobre as ideias dela perdem o objeto e ninguém
+// poderia decidi-las. Elas são encerradas aqui, para não ficarem "Pendente" para sempre:
+// - excluída por um administrador: "Procedente" (medida "Excluir ideia", com o nome do administrador);
+// - o próprio autor excluiu a conta: "Improcedente" (sem medida), pois não houve decisão da moderação.
+async function encerrarDenunciasAbertasDoAutor(autorId, adminId) {
+  const foiModeracao = Number.isInteger(adminId);
+  await limparSeExistir(() =>
+    connection.query(
+      `UPDATE DENUNCIAS
+       SET STATUS = 'Resolvida',
+           RESULTADO = ?,
+           MEDIDA_APLICADA = ?,
+           JUSTIFICATIVA = ?,
+           ADMIN_ID = ?,
+           RESOLVIDA_AT = CURRENT_TIMESTAMP
+       WHERE STATUS <> 'Resolvida'
+         AND (AUTOR_IDEIA_ID = ?
+              OR IDEIAS_ID IN (SELECT ID FROM IDEIAS WHERE USUARIOS_ID = ?))`,
+      [
+        foiModeracao ? "Procedente" : "Improcedente",
+        foiModeracao ? "Excluir ideia" : "Nenhuma",
+        foiModeracao
+          ? "Conta do autor excluída pela moderação; as ideias foram removidas junto. Denúncia encerrada automaticamente."
+          : "O autor excluiu a própria conta; as ideias foram removidas. Denúncia encerrada automaticamente, sem medida.",
+        foiModeracao ? adminId : null,
+        autorId,
+        autorId,
+      ],
+    ),
+  );
+}
+
+async function deletarUsuario(id, adminId = null) {
+  await encerrarDenunciasAbertasDoAutor(id, adminId);
+
   const [ideias] = await connection.query("SELECT ID FROM IDEIAS WHERE USUARIOS_ID = ?", [id]);
   for (const ideia of ideias) {
     await ideiaModel.deletarideia(ideia.ID);

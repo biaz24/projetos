@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { OlhoSenha } from "../components/OlhoSenha";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import "../../css/recuperar.css";
 import { fetchApi } from "../services/api";
@@ -130,7 +131,7 @@ export const RedefinirSenhaPage: React.FC = () => {
     <div className="auth-page-wrapper">
       <div className="container">
         {/* Painel Esquerdo com Identidade Visual */}
-        <div className="left">
+        <header className="left">
           <div className="logo">
             <span>Ideia Futura</span>
           </div>
@@ -146,19 +147,19 @@ export const RedefinirSenhaPage: React.FC = () => {
           </p>
 
           <img
-            src="/img/imagem1.png"
+            src="/img/imagem1.webp"
             alt="" aria-hidden="true"
             className="imagem-recuperacao"
           />
-        </div>
+        </header>
 
         {/* Painel Direito com Formulário ou Feedbacks */}
-        <div className="right">
+        <main className="right">
           <div className="card">
             {/* ESTADO 1: Carregando validação do token */}
             {validandoToken && (
               <div className="card-feedback">
-                <i
+                <i aria-hidden="true"
                   className="fa-solid fa-circle-notch fa-spin feedback-icon"
                   style={{ color: "#1e3a8a" }}
                 ></i>
@@ -170,7 +171,7 @@ export const RedefinirSenhaPage: React.FC = () => {
             {/* ESTADO 2: Token inválido ou expirado */}
             {!validandoToken && !tokenValido && !sucesso && (
               <div className="card-feedback erro">
-                <i className="fa-solid fa-triangle-exclamation feedback-icon"></i>
+                <i aria-hidden="true" className="fa-solid fa-triangle-exclamation feedback-icon"></i>
                 <h3>Link inválido ou expirado</h3>
                 <p>
                   O link de recuperação acessado não é válido, já foi utilizado
@@ -181,7 +182,7 @@ export const RedefinirSenhaPage: React.FC = () => {
                 </Link>
                 <div className="register">
                   <Link to="/">
-                    <i
+                    <i aria-hidden="true"
                       className="fa-solid fa-arrow-left"
                       style={{ marginRight: "5px" }}
                     ></i>
@@ -194,7 +195,7 @@ export const RedefinirSenhaPage: React.FC = () => {
             {/* ESTADO 3: Sucesso */}
             {!validandoToken && sucesso && (
               <div className="card-feedback sucesso">
-                <i className="fa-solid fa-circle-check feedback-icon"></i>
+                <i aria-hidden="true" className="fa-solid fa-circle-check feedback-icon"></i>
                 <h3>Senha redefinida com sucesso!</h3>
                 <p>
                   Sua conta já está com a nova senha ativa. Redirecionando para
@@ -214,8 +215,8 @@ export const RedefinirSenhaPage: React.FC = () => {
                 <p>Escolha uma nova senha para acessar sua conta.</p>
 
                 {erro && (
-                  <div className="alert-box" role="alert">
-                    <i className="fa-solid fa-circle-exclamation"></i>
+                  <div className="alert-box" role="alert" id="erro-redefinir">
+                    <i aria-hidden="true" className="fa-solid fa-circle-exclamation"></i>
                     <span>{erro}</span>
                   </div>
                 )}
@@ -225,9 +226,11 @@ export const RedefinirSenhaPage: React.FC = () => {
                     <b>Nova senha</b>
                   </label>
                   <div className="input-box">
-                    <i className="fa-solid fa-lock"></i>
+                    <i aria-hidden="true" className="fa-solid fa-lock"></i>
                     <input
                       id="novaSenha"
+                      aria-invalid={erro ? true : undefined}
+                      aria-describedby={erro ? "requisitos-senha erro-redefinir" : "requisitos-senha"}
                       type={mostrarSenha ? "text" : "password"}
                       placeholder="Mínimo de 8 caracteres"
                       value={novaSenha}
@@ -236,20 +239,18 @@ export const RedefinirSenhaPage: React.FC = () => {
                       minLength={8}
                       maxLength={128}
                     />
-                    <i
-                      className={`fa-regular ${mostrarSenha ? "fa-eye-slash" : "fa-eye"} toggle-senha`}
-                      onClick={() => setMostrarSenha(!mostrarSenha)}
-                      title={mostrarSenha ? "Ocultar senha" : "Exibir senha"}
-                    ></i>
+                    <OlhoSenha visivel={mostrarSenha} aoAlternar={() => setMostrarSenha(!mostrarSenha)} classeIcone="toggle-senha" />
                   </div>
 
                   <label htmlFor="confirmarSenha">
                     <b>Confirmar nova senha</b>
                   </label>
                   <div className="input-box">
-                    <i className="fa-solid fa-lock"></i>
+                    <i aria-hidden="true" className="fa-solid fa-lock"></i>
                     <input
                       id="confirmarSenha"
+                      aria-invalid={erro ? true : undefined}
+                      aria-describedby={erro ? "erro-redefinir" : undefined}
                       type={mostrarConfirmar ? "text" : "password"}
                       placeholder="Digite a senha novamente"
                       value={confirmarSenha}
@@ -258,62 +259,66 @@ export const RedefinirSenhaPage: React.FC = () => {
                       minLength={8}
                       maxLength={128}
                     />
-                    <i
-                      className={`fa-regular ${mostrarConfirmar ? "fa-eye-slash" : "fa-eye"} toggle-senha`}
-                      onClick={() => setMostrarConfirmar(!mostrarConfirmar)}
-                      title={
-                        mostrarConfirmar ? "Ocultar senha" : "Exibir senha"
-                      }
-                    ></i>
+                    <OlhoSenha
+                      visivel={mostrarConfirmar}
+                      aoAlternar={() => setMostrarConfirmar(!mostrarConfirmar)}
+                      classeIcone="toggle-senha"
+                      rotulo="confirmação da senha"
+                    />
                   </div>
 
                   {/* Checklist visual de requisitos */}
-                  <div className="requisitos-senha">
+                  <div className="requisitos-senha" id="requisitos-senha">
                     <p>Requisitos da senha:</p>
 
                     <div
                       className={`requisito-item ${temOitoCaracteres ? "atendido" : "nao-atendido"}`}
                     >
-                      <i
+                      <i aria-hidden="true"
                         className={`fa-solid ${temOitoCaracteres ? "fa-check" : "fa-circle-dot"}`}
                       ></i>
                       <span>Pelo menos 8 caracteres</span>
+                      <span className="so-leitor-de-tela">{temOitoCaracteres ? " (atendido)" : " (pendente)"}</span>
                     </div>
 
                     <div
                       className={`requisito-item ${temMaiuscula ? "atendido" : "nao-atendido"}`}
                     >
-                      <i
+                      <i aria-hidden="true"
                         className={`fa-solid ${temMaiuscula ? "fa-check" : "fa-circle-dot"}`}
                       ></i>
                       <span>Pelo menos uma letra maiúscula</span>
+                      <span className="so-leitor-de-tela">{temMaiuscula ? " (atendido)" : " (pendente)"}</span>
                     </div>
 
                     <div
                       className={`requisito-item ${temNumero ? "atendido" : "nao-atendido"}`}
                     >
-                      <i
+                      <i aria-hidden="true"
                         className={`fa-solid ${temNumero ? "fa-check" : "fa-circle-dot"}`}
                       ></i>
                       <span>Pelo menos um número</span>
+                      <span className="so-leitor-de-tela">{temNumero ? " (atendido)" : " (pendente)"}</span>
                     </div>
 
                     <div
                       className={`requisito-item ${temCaractereEspecial ? "atendido" : "nao-atendido"}`}
                     >
-                      <i
+                      <i aria-hidden="true"
                         className={`fa-solid ${temCaractereEspecial ? "fa-check" : "fa-circle-dot"}`}
                       ></i>
                       <span>Pelo menos um caractere especial</span>
+                      <span className="so-leitor-de-tela">{temCaractereEspecial ? " (atendido)" : " (pendente)"}</span>
                     </div>
 
                     <div
                       className={`requisito-item ${senhasCoincidem ? "atendido" : "nao-atendido"}`}
                     >
-                      <i
+                      <i aria-hidden="true"
                         className={`fa-solid ${senhasCoincidem ? "fa-check" : "fa-circle-dot"}`}
                       ></i>
                       <span>As senhas coincidem</span>
+                      <span className="so-leitor-de-tela">{senhasCoincidem ? " (atendido)" : " (pendente)"}</span>
                     </div>
                   </div>
 
@@ -334,7 +339,7 @@ export const RedefinirSenhaPage: React.FC = () => {
 
                 <div className="register">
                   <Link to="/">
-                    <i
+                    <i aria-hidden="true"
                       className="fa-solid fa-arrow-left"
                       style={{ marginRight: "5px" }}
                     ></i>
@@ -344,7 +349,7 @@ export const RedefinirSenhaPage: React.FC = () => {
               </>
             )}
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

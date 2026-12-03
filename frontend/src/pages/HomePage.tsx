@@ -468,7 +468,7 @@ export const HomePage: React.FC = () => {
               boxShadow: "0 2px 6px rgba(7, 50, 124, 0.2)",
             }}
           >
-            <i className="fa-solid fa-plus"></i>
+            <i aria-hidden="true" className="fa-solid fa-plus"></i>
             Publicar Nova Ideia
           </button>
         </div>
@@ -490,7 +490,7 @@ export const HomePage: React.FC = () => {
             lineHeight: 1.5,
           }}
         >
-          <i
+          <i aria-hidden="true"
             className="fa-regular fa-lightbulb"
             style={{ fontSize: "18px", marginTop: "2px" }}
           ></i>
@@ -533,7 +533,7 @@ export const HomePage: React.FC = () => {
                 position: "relative",
               }}
             >
-              <i
+              <i aria-hidden="true"
                 className="fa-solid fa-magnifying-glass"
                 style={{
                   position: "absolute",
@@ -544,7 +544,7 @@ export const HomePage: React.FC = () => {
                   fontSize: "12px",
                 }}
               ></i>
-              <input
+              <input aria-label="Pesquisar ideias por título ou descrição"
                 ref={pesquisaRef}
                 type="text"
                 placeholder="Pesquisar por título ou descrição..."
@@ -639,7 +639,7 @@ export const HomePage: React.FC = () => {
         {/* Conteúdo do feed */}
         {loading ? (
           <div style={{ textAlign: "center", padding: "40px 0" }}>
-            <i
+            <i aria-hidden="true"
               className="fa-solid fa-spinner fa-spin"
               style={{ fontSize: "1.8rem", color: "#07327c" }}
             ></i>
@@ -690,7 +690,7 @@ export const HomePage: React.FC = () => {
                     cursor: page === 1 ? "not-allowed" : "pointer",
                   }}
                 >
-                  <i
+                  <i aria-hidden="true"
                     className="fa-solid fa-chevron-left"
                     style={{ marginRight: "4px" }}
                   ></i>
@@ -722,7 +722,7 @@ export const HomePage: React.FC = () => {
                   }}
                 >
                   Próxima
-                  <i
+                  <i aria-hidden="true"
                     className="fa-solid fa-chevron-right"
                     style={{ marginLeft: "4px" }}
                   ></i>
@@ -765,7 +765,7 @@ export const HomePage: React.FC = () => {
               // Nunca passa da altura da tela: o título e os botões ficam fixos e só os campos rolam.
               display: "flex",
               flexDirection: "column",
-              maxHeight: "calc(100dvh - 40px)",
+              maxHeight: "calc((100dvh - 40px) / var(--zoom-letra, 1))",
             }}
           >
             <div
@@ -800,7 +800,7 @@ export const HomePage: React.FC = () => {
                   height: "32px",
                 }}
               >
-                <i className="fa-solid fa-xmark"></i>
+                <i aria-hidden="true" className="fa-solid fa-xmark"></i>
               </button>
             </div>
 
@@ -830,7 +830,7 @@ export const HomePage: React.FC = () => {
               >
                 Título da ideia (opcional)
               </label>
-              <input
+              <input aria-label="Título da ideia (opcional)"
                 ref={tituloRef}
                 type="text"
                 placeholder="Ex: Plataforma de Reciclagem de Eletrônicos"
@@ -923,12 +923,14 @@ export const HomePage: React.FC = () => {
                 >
                   Descrição da ideia *
                 </label>
-                <span style={{ fontSize: "10px", color: "#94a3b8" }}>
+                <span id="descricao-contador" style={{ fontSize: "10px", color: "#94a3b8" }}>
                   {descricao.length}/5000
                 </span>
               </div>
 
-              <textarea
+              <textarea aria-label="Descrição da ideia"
+                aria-required="true"
+                aria-describedby="descricao-contador"
                 placeholder="Digite os detalhes da sua ideia abandonada..."
                 value={descricao}
                 maxLength={5000}
@@ -989,11 +991,11 @@ export const HomePage: React.FC = () => {
                       outlineOffset: "2px",
                     }}
                   >
-                    <i className="fa-solid fa-paperclip"></i>
+                    <i aria-hidden="true" className="fa-solid fa-paperclip"></i>
                     Adicionar arquivo
                   </label>
 
-                  <span style={{ fontSize: "10px", color: "#94a3b8" }}>
+                  <span id="arquivo-ajuda" style={{ fontSize: "10px", color: "#94a3b8" }}>
                     JPG, PNG ou PDF • máximo 10 MB
                   </span>
                 </div>
@@ -1001,6 +1003,7 @@ export const HomePage: React.FC = () => {
                 {/* Escondido só visualmente (NÃO usar display:none: assim o Tab e o Enter/Espaço funcionam) */}
                 <input
                   id="arquivo"
+                  aria-describedby="arquivo-ajuda"
                   type="file"
                   accept=".jpg,.jpeg,.png,.pdf"
                   onFocus={(e) => setAnexoComFoco(e.currentTarget.matches(":focus-visible"))}
@@ -1036,7 +1039,7 @@ export const HomePage: React.FC = () => {
                       color: "#475569",
                     }}
                   >
-                    <i
+                    <i aria-hidden="true"
                       className="fa-solid fa-file"
                       style={{ marginRight: "6px" }}
                     ></i>
@@ -1158,7 +1161,7 @@ export const HomePage: React.FC = () => {
                     width: "100%",
                   }}
                 >
-                  <i className="fa-solid fa-paper-plane"></i>
+                  <i aria-hidden="true" className="fa-solid fa-paper-plane"></i>
                   {submitting ? "Publicando..." : "Publicar ideia"}
                 </button>
               </div>
